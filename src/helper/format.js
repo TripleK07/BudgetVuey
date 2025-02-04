@@ -1,0 +1,12 @@
+export const formattedDate = (pdate) => {
+    const date = new Date(pdate);
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
+  }
+
+export const formattedMoney = (pAmt) => {
+  return Intl.NumberFormat('en-US').format(pAmt);
+}
