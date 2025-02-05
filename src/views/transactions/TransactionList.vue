@@ -1,9 +1,17 @@
 <script setup>
 import {
-  getAllTransactionService,
+  getTransactionsForThisMonth,
   upsertTransactionService,
 } from "@/services/TransactionService"
 import { formattedDate, formattedMoney } from "@/helper/format.js"
+
+
+const props = defineProps({
+  date: {
+    type: Date,
+    default: new Date(),
+  }
+})
 
 const moreList = [
   {
@@ -21,7 +29,7 @@ const moreList = [
 ];
 
 const emit = defineEmits()
-const transactions = ref()
+const transactions = ref([])
 const transaction = ref()
 const isVisibleEditDialog = ref(false)
 const totals = ref()
@@ -62,6 +70,10 @@ const updateTotals = computed(() => {
     },
     { title: "Net", amount: netTotal, color: "primary", icon: "tabler-coin" },
   ];
+});
+
+watch(() => props.date, () => {
+  loadData()
 });
 
 watch(
@@ -120,7 +132,7 @@ const deleteTransaction = () => {
 }
 
 const loadData = async () => {
-  var response = await getAllTransactionService();
+  var response = await getTransactionsForThisMonth(props.date);
   if (response.success) {
     transactions.value = response.transactions.map((t) => {
       const isExpense = t.category_type.toLowerCase() === "expense";
@@ -190,6 +202,8 @@ const loadData = async () => {
         </template>
       </VList>
 
+      <div v-if="transactions.length < 1" class="no-expense-message">No expenses have been logged yet.</div>
+      
       <div class="border rounded mt-4 pa-4">
         <VRow>
           <VCol v-for="total in totals" :key="total.type" cols="4">
@@ -209,8 +223,17 @@ const loadData = async () => {
         </VRow>
       </div>
     </VCardText>
-  </VCard>
+</VCard>
 
   <AddEditTransactionDialog v-if="isVisibleEditDialog" v-model:isDialogVisible="isVisibleEditDialog"
     :transaction="transaction" @update:transaction="updateTransaction" @delete:transaction="deleteTransaction" />
 </template>
+
+<style scoped>
+.no-expense-message {
+  text-align: center;
+  font-size: 1.4rem;
+  margin-bottom: 40px;
+  /* height: 410px; */
+}
+</style>

@@ -2,7 +2,7 @@
 import VueApexCharts from 'vue3-apexcharts'
 import { useTheme } from 'vuetify'
 import { hexToRgb } from '@layouts/utils'
-import { getTotalExpenseByCategoryForThisMonth } from '@/services/TransactionService'
+import { getTotalExpenseByCategoryForThisMonth, getTotalExpenseByPaymentTypeForThisMonth } from '@/services/TransactionService'
 import { formattedMoney } from '@/helper/format.js'
 
 const series = ref([])
@@ -19,6 +19,10 @@ const props = defineProps({
   date: {
     type: Date,
     default: new Date(),
+  },
+  mode: {
+    type: String,
+    default: 'Category'
   }
 })
 
@@ -30,12 +34,23 @@ watch(() => props.date, () => {
   loadData()
 });
 
+watch(() => props.mode, () => {
+  loadData()
+});
+
 onMounted(() => {
   loadData()
 })
 
 const loadData = async () => {
-  var response = await getTotalExpenseByCategoryForThisMonth(props.date)
+  var response;
+  if(props.mode.toLowerCase() === 'category'){
+    response = await getTotalExpenseByCategoryForThisMonth(props.date)
+  }
+  else{
+    response = await getTotalExpenseByPaymentTypeForThisMonth(props.date)
+  }
+
   if (response.success) {
     series.value.length = 0 //cannot clear with []
     seriesTitle.value.length = 0
@@ -93,7 +108,7 @@ const getDonutChartConfig = themeColors => {
     colors: Object.values(donutColors),
     dataLabels: {
       enabled: true,
-      formatter: val => `${parseInt(val, 10)}%`,
+      formatter: val => '$' + `${parseInt(val, 10)}%`,
     },
     legend: {
       position: 'bottom',
@@ -116,7 +131,7 @@ const getDonutChartConfig = themeColors => {
             value: {
               fontSize: '1.125rem',
               color: themeSecondaryTextColor,
-              formatter: val => `${parseInt(val, 10)}`,
+              formatter: val => '$' + `${parseInt(val, 10)}`,
             },
             total: {
               show: true,
@@ -183,7 +198,7 @@ const getDonutChartConfig = themeColors => {
 .no-expense-message {
   text-align: center;
   font-size: 1.4rem;
-  margin: 20px;
+  margin: 10px 0px 30px 0px;
   /* height: 410px; */
 }
 </style>
