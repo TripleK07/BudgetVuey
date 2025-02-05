@@ -33,4 +33,8 @@ handleSkinChanges()
 .card-list .v-list-item:not(:last-child) {
   padding-block-end: 0px !important;
 }
+
+.layout-page-content {
+    padding-inline: 0.5rem !important;
+}
 </style>

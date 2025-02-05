@@ -25,8 +25,8 @@ const errors = ref({
 });
 
 const refVForm = ref();
-const email = ref("admin@demo.com");
-const password = ref("admin");
+const email = ref();
+const password = ref();
 const rememberMe = ref(false);
 const errorMessage = ref();
 

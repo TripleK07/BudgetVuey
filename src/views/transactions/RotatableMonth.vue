@@ -58,12 +58,12 @@
   
   <style scoped>
   .custom-chip {
-    font-size: 1rem;
-    padding: 15px 15px;
+    font-size: .9rem;
+    padding: 13px 13px;
   }
 
   .current-month{
-    font-size: 1.2rem;
+    font-size: 1rem;
     color: var(--initial-loader-color);
   }
 

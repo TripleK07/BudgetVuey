@@ -31,7 +31,7 @@ router.beforeEach((to, from, next) => {
   if (isLoggedIn && to.name === 'login') {
     next({ name: 'index'} )
   }
-  else if (!isLoggedIn && to.name === 'login') {
+  else if (!isLoggedIn && (to.name === 'login' || to.name === 'register' || to.name === 'forgot-password')) {
     // If the user is logged in and tries to go to the login page, redirect to the home page
     next()
   } else if (isLoggedIn) {

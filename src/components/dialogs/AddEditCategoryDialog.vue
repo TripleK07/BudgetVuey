@@ -36,7 +36,7 @@ const onSubmit = () => {
           description: category.value.description,
           budget: Number(category.value.budget),
           type: category.value.type,
-          status: category.value.isActive,
+          status: category.value.status,
         }
 
         emit('update:category', response)

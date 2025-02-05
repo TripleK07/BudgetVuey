@@ -22,6 +22,14 @@ export const formattedDateMMM = (pdate) => {
   });
 }
 
+export const formattedDateDDMMM = (pdate) => {
+  const date = new Date(pdate);
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric'
+  });
+}
+
 export const formattedMoney = (pAmt) => {
   return Intl.NumberFormat('en-US').format(pAmt);
 }

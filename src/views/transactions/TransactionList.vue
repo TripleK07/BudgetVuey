@@ -3,7 +3,7 @@ import {
   getTransactionsForThisMonth,
   upsertTransactionService,
 } from "@/services/TransactionService"
-import { formattedDate, formattedMoney } from "@/helper/format.js"
+import { formattedDateDDMMM, formattedMoney } from "@/helper/format.js"
 
 
 const props = defineProps({
@@ -186,7 +186,7 @@ const loadData = async () => {
             <VListItemSubtitle class="text-disabled">
               <v-chip-group>
                 <v-chip> {{ transaction.category_description }} </v-chip>
-                <v-chip> {{ formattedDate(transaction.date) }} </v-chip>
+                <v-chip> {{ formattedDateDDMMM(transaction.date) }} </v-chip>
                 <v-chip> {{ transaction.payment_type_name }} </v-chip>
               </v-chip-group>
             </VListItemSubtitle>
@@ -235,5 +235,9 @@ const loadData = async () => {
   font-size: 1.4rem;
   margin-bottom: 40px;
   /* height: 410px; */
+}
+
+.card-list .v-list-item:not(:last-child) {
+  padding-block-end: 0px !important;
 }
 </style>

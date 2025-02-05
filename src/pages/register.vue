@@ -20,9 +20,9 @@ import {
 } from '@validators'
 
 const refVForm = ref()
-const username = ref('johnDoe')
-const email = ref('john@example.com')
-const password = ref('john@VUEXY#123')
+const username = ref()
+const email = ref()
+const password = ref()
 const privacyPolicies = ref(true)
 const errorMessage = ref()
 

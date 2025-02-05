@@ -70,7 +70,7 @@ const updatePaymentType = async (newPaymentType) => {
 
             <VListItemSubtitle class="text-disabled">
               <v-chip-group>
-                <v-chip> {{ paymentType.description }} </v-chip>
+                <v-chip v-if="paymentType.description?.trim()"> {{ paymentType.description }} </v-chip>
                 <v-chip :class="`${paymentType.status.toLowerCase() == 'active' ? 'text-success' : 'text-error'} `"> {{
                   paymentType.status }} </v-chip>
               </v-chip-group>

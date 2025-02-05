@@ -93,17 +93,8 @@ const updatecategory = async (newCategory) => {
   </VCard>
 </template>
 
- <!-- <VRow>
-      <VCol cols="12">
-        <h4 class="text-h4 mb-6">
-          Category List
-        </h4>
-        <p class="mb-0">
-          Organize your categories to gain better insights into your transactions.
-        </p>
-      </VCol>
-
-      <VCol cols="12">
-        <CategoryList />
-      </VCol>
-  </VRow> -->
+<style scope>
+.card-list .v-list-item:not(:last-child) {
+  padding-block-end: 0px !important;
+}
+</style>

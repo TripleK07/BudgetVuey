@@ -109,11 +109,7 @@ const emit = defineEmits([
             </VCol>
 
             <VCol cols="12">
-              <AppTextarea
-                  v-model="paymentType.description"
-                  placeholder="Enter extra information"
-                  auto-grow
-                />
+              <AppTextField v-model="paymentType.description" placeholder="Enter description" />
             </VCol>
 
             <VCol cols="12">
