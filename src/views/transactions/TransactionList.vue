@@ -2,8 +2,8 @@
 import {
   getAllTransactionService,
   upsertTransactionService,
-} from "@/services/TransactionService";
-import { formattedDate, formattedMoney } from "@/helper/format.js";
+} from "@/services/TransactionService"
+import { formattedDate, formattedMoney } from "@/helper/format.js"
 
 const moreList = [
   {
@@ -19,10 +19,12 @@ const moreList = [
     value: "View All",
   },
 ];
-const transactions = ref();
-const transaction = ref();
-const isVisibleEditDialog = ref(false);
-const totals = ref();
+
+const emit = defineEmits()
+const transactions = ref()
+const transaction = ref()
+const isVisibleEditDialog = ref(false)
+const totals = ref()
 
 // Computed values for income, expense, and net total
 const updateTotals = computed(() => {
@@ -109,7 +111,13 @@ const showTransactionDialog = (tran) => {
 
 const updateTransaction = async (newTran) => {
   await upsertTransactionService(newTran).then((r) => loadData());
+  emit('update:refresh',{});
 };
+
+const deleteTransaction = () => {
+  loadData()
+  emit('update:refresh',{});
+}
 
 const loadData = async () => {
   var response = await getAllTransactionService();
@@ -204,5 +212,5 @@ const loadData = async () => {
   </VCard>
 
   <AddEditTransactionDialog v-if="isVisibleEditDialog" v-model:isDialogVisible="isVisibleEditDialog"
-    :transaction="transaction" @update:transaction="updateTransaction" @delete:transaction="loadData" />
+    :transaction="transaction" @update:transaction="updateTransaction" @delete:transaction="deleteTransaction" />
 </template>
