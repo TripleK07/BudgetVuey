@@ -131,7 +131,7 @@ const getDonutChartConfig = themeColors => {
             value: {
               fontSize: '1.125rem',
               color: themeSecondaryTextColor,
-              formatter: val => '$' + `${parseInt(val, 10)}`,
+              formatter: val => '$' + `${formattedMoney(parseInt(val, 10))}`,
             },
             total: {
               show: true,
@@ -191,14 +191,5 @@ const getDonutChartConfig = themeColors => {
 <template>
   <VueApexCharts v-if="series.length > 0" type="donut" height="410" :options="expenseRationChartConfig"
     :series="series" />
-  <div v-if="series.length < 1" class="no-expense-message">No expenses have been logged yet.</div>
+  <div v-if="series.length < 1" class="no-expense-message">No transactions for this.</div>
 </template>
-
-<style scoped>
-.no-expense-message {
-  text-align: center;
-  font-size: 1.4rem;
-  margin: 10px 0px 30px 0px;
-  /* height: 410px; */
-}
-</style>

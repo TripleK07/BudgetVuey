@@ -9,6 +9,7 @@ export const paginationMeta = computed(() => {
     return `Showing ${start} to ${end} of ${total} entries`
   }
 })
+
 export const genId = array => {
   const { length } = array
   let lastIndex = 0
@@ -16,4 +17,23 @@ export const genId = array => {
     lastIndex = Number(array[length - 1]?.id) + 1
   
   return lastIndex || (length + 1)
+}
+
+// get StartDateOfTheMonth and EndDateOfTheMonth of that provided date
+export const getStartAndEndOfMonth = (filteredDate) => {
+  var startOfTheMonth = new Date(
+    filteredDate.getFullYear(),
+    filteredDate.getMonth(),
+    1
+  );
+  var endOfTheMonth = new Date(
+    filteredDate.getFullYear(),
+    filteredDate.getMonth() + 1,
+    0,
+    23,
+    59,
+    59
+  );
+
+  return { from: startOfTheMonth, to: endOfTheMonth }
 }

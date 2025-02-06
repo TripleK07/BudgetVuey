@@ -29,29 +29,31 @@ const category = ref({ ...props.category })
 
 const onSubmit = () => {
   refPermissionForm.value?.validate().then(({ valid: isValid }) => {
-    if (isValid)
-      {
-        const response = {
-          id: category.value.id,
-          description: category.value.description,
-          budget: Number(category.value.budget),
-          type: category.value.type,
-          status: category.value.status,
-        }
+    if (isValid) {
+      if (category.value.type.toLowerCase() != 'expense')
+        category.value.budget = 0
 
-        emit('update:category', response)
-        emit('update:isDialogVisible', false)
-        refPermissionForm.value?.reset()
+      const response = {
+        id: category.value.id,
+        description: category.value.description,
+        budget: Number(category.value.budget),
+        type: category.value.type,
+        status: category.value.status,
       }
+
+      emit('update:category', response)
+      emit('update:isDialogVisible', false)
+      refPermissionForm.value?.reset()
+    }
   })
 }
 
 const onDelete = async () => {
   var response = await deleteCategoryService(category.value.id)
-    if(response.success){
-      emit('delete:category', {})
-      emit('update:isDialogVisible', false)
-    }
+  if (response.success) {
+    emit('delete:category', {})
+    emit('update:isDialogVisible', false)
+  }
 }
 
 const onReset = () => {
@@ -67,11 +69,8 @@ const emit = defineEmits([
 </script>
 
 <template>
-  <VDialog
-    :width="$vuetify.display.smAndDown ? 'auto' : 900"
-    :model-value="props.isDialogVisible"
-    @update:model-value="onReset"
-  >
+  <VDialog :width="$vuetify.display.smAndDown ? 'auto' : 900" :model-value="props.isDialogVisible"
+    @update:model-value="onReset">
     <!-- 👉 Dialog close btn -->
     <DialogCloseBtn @click="onReset" />
 
@@ -81,9 +80,6 @@ const emit = defineEmits([
         <VCardTitle class="text-h4 mb-3">
           {{ props.category.mode }} Category
         </VCardTitle>
-        <p class="text-base mb-0">
-          Fill in the category detail information
-        </p>
       </VCardItem>
 
       <VCardText class="mt-6">
@@ -91,40 +87,22 @@ const emit = defineEmits([
         <VForm ref="refPermissionForm" @submit.prevent="onSubmit">
           <VRow>
             <VCol cols="12">
-              <AppTextField
-                v-model="category.description"
-                placeholder="Enter category description" 
-                :rules="[requiredValidator]"
-                autofocus
-              />
+              <AppTextField v-model="category.description" placeholder="Enter category description"
+                :rules="[requiredValidator]" autofocus />
             </VCol>
 
             <VCol cols="12">
-                <AppSelect
-                  v-model="category.type"
-                  :items="['Expense','Income']"
-                  :rules="[requiredValidator]"
-                  class="text-capitalize"
-                  placeholder="Choose category type"
-                />
+              <AppSelect v-model="category.type" :items="['Expense', 'Income']" :rules="[requiredValidator]"
+                class="text-capitalize" placeholder="Choose category type" />
             </Vcol>
 
-            <VCol cols="12">
-              <VTextField
-                v-model="category.budget"
-                type="number"
-                :rules="[requiredValidator, positiveValueValidator]"
-                label="Budget of the category"
-              />
+            <VCol cols="12" v-if="category.type?.toLowerCase() != 'expense'">
+              <VTextField v-model="category.budget" type="number"
+                :rules="[requiredValidator, positiveValueValidator]" label="Budget of the category" />
             </VCol>
 
             <VCol cols="12">
-              <VCheckbox
-                v-model="category.status"
-                true-value="Active"
-                false-value="Inactive"
-                label="Active"
-              />
+              <VCheckbox v-model="category.status" true-value="Active" false-value="Inactive" label="Active" />
             </VCol>
           </VRow>
 
@@ -134,16 +112,11 @@ const emit = defineEmits([
               Submit
             </VBtn>
 
-            <VBtn v-if="category.id!=null" 
-            color="error" @click="onDelete">
+            <VBtn v-if="category.id != null" color="error" @click="onDelete">
               Delete
             </VBtn>
 
-            <VBtn
-              color="secondary"
-              variant="tonal"
-              @click="onReset"
-            >
+            <VBtn color="secondary" variant="tonal" @click="onReset">
               Cancel
             </VBtn>
           </div>

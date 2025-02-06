@@ -1,5 +1,5 @@
 import { db } from "@/firebase"
-import { doc, collection, getDocs, updateDoc, addDoc, deleteDoc } from "firebase/firestore"
+import { doc, query, collection, getDocs, updateDoc, addDoc, deleteDoc, orderBy } from "firebase/firestore"
 
 // 👉 Fetching Categories
 export const getAllCategoriesService = async () => {
@@ -8,7 +8,8 @@ export const getAllCategoriesService = async () => {
       if (user.id) {
         const userDocRef = doc(db, "users", user.id)
         const categoriesCollectionRef = collection(userDocRef, "Categories")
-        const categoriesSnapshot = await getDocs(categoriesCollectionRef)
+        const q = query(categoriesCollectionRef, orderBy('last_updated_date', 'desc'))
+        const categoriesSnapshot = await getDocs(q)
   
         var categories = categoriesSnapshot.docs
         .map((doc) => ({

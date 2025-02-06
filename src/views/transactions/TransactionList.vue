@@ -1,10 +1,9 @@
 <script setup>
 import {
-  getTransactionsForThisMonth,
+  getTransactionsByDateRange,
   upsertTransactionService,
 } from "@/services/TransactionService"
 import { formattedDateDDMMM, formattedMoney } from "@/helper/format.js"
-
 
 const props = defineProps({
   date: {
@@ -132,7 +131,7 @@ const deleteTransaction = () => {
 }
 
 const loadData = async () => {
-  var response = await getTransactionsForThisMonth(props.date);
+  var response = await getTransactionsByDateRange(new Date(props.date), new Date(props.date))
   if (response.success) {
     transactions.value = response.transactions.map((t) => {
       const isExpense = t.category_type.toLowerCase() === "expense";
@@ -164,7 +163,7 @@ const loadData = async () => {
 <template>
   <VCard title="Monthly Transactions" :subtitle="'Total transactions : ' + (transactions?.length ?? 0)">
     <template #append>
-      <div class="mt-n4 me-n2">
+      <div class="mt-n2">
         <v-btn icon="mdi-plus" size="28" @click="showTransactionDialog()"></v-btn>
         <MoreBtn :menu-list="moreList" class="ml-2" />
       </div>
@@ -183,13 +182,12 @@ const loadData = async () => {
             <VListItemTitle class="font-weight-medium">
               {{ transaction.description }}
             </VListItemTitle>
-            <VListItemSubtitle class="text-disabled">
-              <v-chip-group>
+
+            <v-chip-group>
                 <v-chip> {{ transaction.category_description }} </v-chip>
                 <v-chip> {{ formattedDateDDMMM(transaction.date) }} </v-chip>
                 <v-chip> {{ transaction.payment_type_name }} </v-chip>
-              </v-chip-group>
-            </VListItemSubtitle>
+            </v-chip-group>
 
             <template #append>
               <div class="d-flex align-center">
@@ -198,13 +196,13 @@ const loadData = async () => {
               </div>
             </template>
           </VListItem>
-          <VDivider v-if="index < transactions.length - 1" style="border-style: dashed; margin: 10px 0px 10px 0px;" />
+          <VDivider v-if="index < transactions.length - 1" style="border-style: dashed; margin: 10px 0px;" />
         </template>
       </VList>
 
-      <div v-if="transactions.length < 1" class="no-expense-message">No expenses have been logged yet.</div>
+      <div v-if="transactions.length < 1" class="no-expense-message">No transactions for this period.</div>
       
-      <div class="border rounded mt-4 pa-4">
+      <div class="border rounded mt-3 pa-4">
         <VRow>
           <VCol v-for="total in totals" :key="total.type" cols="4">
             <div class="d-flex align-center">
@@ -228,16 +226,3 @@ const loadData = async () => {
   <AddEditTransactionDialog v-if="isVisibleEditDialog" v-model:isDialogVisible="isVisibleEditDialog"
     :transaction="transaction" @update:transaction="updateTransaction" @delete:transaction="deleteTransaction" />
 </template>
-
-<style scoped>
-.no-expense-message {
-  text-align: center;
-  font-size: 1.4rem;
-  margin-bottom: 40px;
-  /* height: 410px; */
-}
-
-.card-list .v-list-item:not(:last-child) {
-  padding-block-end: 0px !important;
-}
-</style>

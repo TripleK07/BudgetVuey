@@ -47,7 +47,7 @@
         {{ previousMonth }}&nbsp;&nbsp;
       </v-chip>
       
-      <span class="current-month">{{ currentMonth }}</span>
+      <span class="current-date">{{ currentMonth }}</span>
 
       <v-chip @click="next" class="custom-chip"> 
         &nbsp;&nbsp;{{ nextMonth }}
@@ -62,7 +62,7 @@
     padding: 13px 13px;
   }
 
-  .current-month{
+  .current-date{
     font-size: 1rem;
     color: var(--initial-loader-color);
   }

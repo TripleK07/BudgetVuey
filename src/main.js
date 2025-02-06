@@ -10,6 +10,7 @@ import '@styles/styles.scss'
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 import { db } from './firebase'; 
+import './styles/global.css';
 
 loadFonts()
 

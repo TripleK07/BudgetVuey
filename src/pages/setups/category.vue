@@ -52,7 +52,7 @@ const updatecategory = async (newCategory) => {
  
   <VCard title="Categories" subtitle="Organize your categories for better insights.">
     <template #append>
-      <div class="mt-n4 me-n2">
+      <div class="mt-n2">
         <v-btn icon="mdi-plus" size="28" @click="showCategoryDialog()"></v-btn>
       </div>
     </template>
@@ -71,12 +71,10 @@ const updatecategory = async (newCategory) => {
             {{ category.description }}
           </VListItemTitle>
 
-          <VListItemSubtitle class="text-disabled">
-            <v-chip-group>
+          <v-chip-group>
               <v-chip :class="`${category.type.toLowerCase() == 'income' ? 'text-success' : 'text-error'} me-2`"> {{ category.type }} </v-chip>
               <v-chip :class="`${category.status.toLowerCase() == 'active' ? 'text-success' : 'text-error'} me-2`"> {{ category.status }} </v-chip>
-            </v-chip-group>
-          </VListItemSubtitle>
+          </v-chip-group>
 
           <template #append>
             <div class="d-flex align-center">
@@ -84,7 +82,7 @@ const updatecategory = async (newCategory) => {
             </div>
           </template>
         </VListItem>
-        <VDivider v-if="index < categories.length - 1" style="border-style: dashed; margin: 10px 0px 10px 0px;"/>
+        <VDivider v-if="index < categories.length - 1" style="border-style: dashed; margin: 10px 0px;"/>
       </template>
       </VList>
     </VCardText>
@@ -92,9 +90,3 @@ const updatecategory = async (newCategory) => {
       @update:category="updatecategory" @delete:category="loadData" />
   </VCard>
 </template>
-
-<style scope>
-.card-list .v-list-item:not(:last-child) {
-  padding-block-end: 0px !important;
-}
-</style>

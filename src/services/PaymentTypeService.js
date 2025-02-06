@@ -1,5 +1,5 @@
 import { db } from "@/firebase"
-import { doc, collection, getDocs, updateDoc, addDoc, deleteDoc } from "firebase/firestore"
+import { doc, query, collection, getDocs, updateDoc, addDoc, deleteDoc, orderBy } from "firebase/firestore"
 
 // 👉 Fetching PaymentType
 export const getAllPaymentTypesService = async () => {
@@ -8,7 +8,8 @@ export const getAllPaymentTypesService = async () => {
       if (user.id) {
         const userDocRef = doc(db, "users", user.id)
         const PaymentTypeCollectionRef = collection(userDocRef, "PaymentType")
-        const PaymentTypeSnapshot = await getDocs(PaymentTypeCollectionRef)
+        const q = query(PaymentTypeCollectionRef, orderBy("last_updated_date","desc"))
+        const PaymentTypeSnapshot = await getDocs(q)
   
         var PaymentType = PaymentTypeSnapshot.docs
         .map((doc) => ({

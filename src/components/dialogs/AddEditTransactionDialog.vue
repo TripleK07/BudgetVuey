@@ -5,11 +5,12 @@ import { getAllCategoriesService } from '@/services/CategoryService'
 import { getAllPaymentTypesService } from '@/services/PaymentTypeService'
 import { deleteTransactionService, getTotalAmtByCategory } from '@/services/TransactionService'
 import { formattedDate } from '@/helper/format.js'
+import { getStartAndEndOfMonth } from '@/helper/utils.js'
 
 const refPermissionForm = ref()
 const categories = ref()
 const paymentTypes = ref()
-const transactionByCategory = ref()
+//const transactionByCategory = ref()
 const limitToSpend = ref()
 
 const props = defineProps({
@@ -49,11 +50,6 @@ const loadData = async () => {
   response = await getAllPaymentTypesService()
   if (response.success) {
     paymentTypes.value = response.PaymentType
-  }
-
-  response = await getTotalAmtByCategory()
-  if (response.success) {
-    transactionByCategory.value = response.transactionByCategory
   }
 }
 
@@ -107,15 +103,20 @@ const emit = defineEmits([
 
 watch(
   transaction,
-  () => {
+  async () => {
     if (transaction.value.category_id) {
+      limitToSpend.value = NaN
+      
       var selectedCategory = categories.value.find(category => category.id === transaction.value.category_id)
       var budget = selectedCategory.budget
-      var spent = transactionByCategory.value[selectedCategory.description]
-      if (budget > 0)
-        limitToSpend.value = budget - spent
-      else
-        limitToSpend.value = NaN
+      if (budget > 0) {
+        var filteredDate = getStartAndEndOfMonth(new Date(transaction.value.date))
+        var response = await getTotalAmtByCategory(filteredDate.from, filteredDate.to)
+        if (response.success) {
+          var spent = response.transactionByCategory[selectedCategory.description] ?? 0
+          limitToSpend.value = budget - spent
+        }
+      }
       console.log("left : ", limitToSpend.value)
     }
   },
@@ -134,11 +135,8 @@ watch(
       <!-- 👉 Title -->
       <VCardItem class="text-center">
         <VCardTitle class="text-h4 mb-3">
-          {{ props.transaction.mode }} transaction
+          {{ props.transaction.mode }} Transaction
         </VCardTitle>
-        <p class="text-base mb-0">
-          Fill the detail transcation information
-        </p>
       </VCardItem>
 
       <VCardText class="mt-6">

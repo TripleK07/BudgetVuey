@@ -49,7 +49,7 @@ const updatePaymentType = async (newPaymentType) => {
 <template>
   <VCard title="Payment Types" subtitle="Organize your payment types for better insights.">
     <template #append>
-      <div class="mt-n4 me-n2">
+      <div class="mt-n2">
         <v-btn icon="mdi-plus" size="28" @click="showPaymentTypeDialog()"></v-btn>
       </div>
     </template>
@@ -68,15 +68,14 @@ const updatePaymentType = async (newPaymentType) => {
               {{ paymentType.name }}
             </VListItemTitle>
 
-            <VListItemSubtitle class="text-disabled">
-              <v-chip-group>
+            <v-chip-group>
                 <v-chip v-if="paymentType.description?.trim()"> {{ paymentType.description }} </v-chip>
                 <v-chip :class="`${paymentType.status.toLowerCase() == 'active' ? 'text-success' : 'text-error'} `"> {{
                   paymentType.status }} </v-chip>
-              </v-chip-group>
-            </VListItemSubtitle>
+            </v-chip-group>
+
           </VListItem>
-          <VDivider v-if="index < paymentTypes.length - 1" style="border-style: dashed; margin: 10px 0px 10px 0px;" />
+          <VDivider v-if="index < paymentTypes.length - 1" style="border-style: dashed; margin: 5px 0px;" />
         </template>
       </VList>
     </VCardText>
@@ -84,9 +83,3 @@ const updatePaymentType = async (newPaymentType) => {
       :paymentType="paymentType" @update:paymentType="updatePaymentType" @delete:paymentType="loadData" />
   </VCard>
 </template>
-
-<style scope>
-.card-list .v-list-item:not(:last-child) {
-  padding-block-end: 0px !important;
-}
-</style>

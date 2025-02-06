@@ -90,9 +90,6 @@ const emit = defineEmits([
         <VCardTitle class="text-h4 mb-3">
           {{ props.paymentType.mode }} Payment Type
         </VCardTitle>
-        <p class="text-base mb-0">
-          Fill the detail payment type information
-        </p>
       </VCardItem>
 
       <VCardText class="mt-6">

@@ -1,0 +1,25 @@
+/* ----------------  overwrite  ---------------*/
+
+.card-list .v-list-item:not(:last-child) {
+    padding-block-end: 0px !important;
+}
+
+.layout-page-content {
+    padding-inline: 0.5rem !important;
+}
+
+.v-card-item+.v-card-text {
+    padding: 12px;
+}
+
+.v-card-item {
+    padding: 12px;
+}
+
+/* ----------------  custom  ---------------*/
+
+.no-expense-message {
+    text-align: center;
+    font-size: 1.1rem;
+    margin-bottom: 40px;
+}

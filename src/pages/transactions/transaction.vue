@@ -1,7 +1,7 @@
 <script setup>
 import transactionList from '@/views/transactions/TransactionList.vue'
 import ExpenseRatioDonut from '@/views/charts/ExpenseRatioDonut.vue'
-import RotatableMonth from '@/views/transactions/RotatableMonth.vue';
+import RotatableDay from '@/views/transactions/RotatableDay.vue';
 import { formattedDateMMMYYYY } from '@/helper/format';
 
 const refreshKey = ref(0);
@@ -12,7 +12,7 @@ const reloadTransData = () => {
   refreshKey.value += 1
 }
 
-const updateCurrentMonth = (newDate) => {
+const updateDate = (newDate) => {
   date.value = newDate
 }
 </script>
@@ -20,15 +20,15 @@ const updateCurrentMonth = (newDate) => {
 <template>
   <VRow>
     <VCol cols="12">
-      <RotatableMonth @update:month="updateCurrentMonth" />
+      <RotatableDay @update:day="updateDate" />
     </VCol>
     <VCol cols="12" sm="12" lg="6">
       <transactionList @update:refresh="reloadTransData" :date="date" />
     </VCol>
     <VCol cols="12" sm="12" lg="6">
-      <VCard title="Expense Ratio" :subtitle="'Spending on various categories on ' + formattedDateMMMYYYY(date)">
+      <VCard title="Expense Ratio" :subtitle="'in ' + formattedDateMMMYYYY(date)">
         <template #append>
-          <div class="mt-n4 me-n2">
+          <div class="mt-n2">
             <AppSelect v-model="selectedMode" :items="['Category','Payment Type']"/>
           </div>
         </template>

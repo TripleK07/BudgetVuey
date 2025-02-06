@@ -37,21 +37,26 @@ export default defineConfig({
       },
       manifest: {
         name: 'My Vue 3 PWA',
-        short_name: 'VuePWA',
-        description: 'A Vue 3 app with PWA support!',
+        short_name: 'Budget Vuey',
+        description: 'Smart managing your expenses',
         theme_color: '#4DBA87',
         icons: [
           {
-            src: '/icons/icon-192x192.png',
+            //src: '/icons/icon-192x192.png',
+            src: 'icon_192x192.png',
             sizes: '192x192',
             type: 'image/png',
           },
           {
-            src: '/icons/icon-512x512.png',
+            //src: '/icons/icon-512x512.png',
+            src: 'icon.png',
             sizes: '512x512',
             type: 'image/png',
           },
         ],
+        start_url: '/',
+        display: 'standalone',
+        background_color: '#ffffff',
       },
     }),
     // https://github.com/vuetifyjs/vuetify-loader/tree/next/packages/vite-plugin

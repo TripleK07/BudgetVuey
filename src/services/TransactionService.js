@@ -30,7 +30,7 @@ export const getAllTransactionService = async () => {
   }
 };
 
-export const getTransactionsForThisMonth = async (filteredDate) => {
+export const getTransactionsByDateRange = async (from, to) => {
   try {
     const user = getCurrentUserInfo();
     if (user) {
@@ -43,23 +43,9 @@ export const getTransactionsForThisMonth = async (filteredDate) => {
         ...doc.data(),
       }));
 
-      var startOfTheMonth = new Date(
-        filteredDate.getFullYear(),
-        filteredDate.getMonth(),
-        1
-      );
-      var endOfTheMonth = new Date(
-        filteredDate.getFullYear(),
-        filteredDate.getMonth() + 1,
-        0,
-        23,
-        59,
-        59
-      );
-
       var filtredTrans = transactions.filter((tran) => {
         const tempDate = tran.date.toDate();
-        return tempDate >= startOfTheMonth && tempDate <= endOfTheMonth;
+        return tempDate >= from.setHours(0, 0, 0, 0) && tempDate <= to.setHours(23, 59, 59, 999);
       });
 
       return { success: true, transactions: filtredTrans };
@@ -71,7 +57,7 @@ export const getTransactionsForThisMonth = async (filteredDate) => {
   }
 };
 
-export const getTotalAmtByCategory = async () => {
+export const getTotalAmtByCategory = async (from, to) => {
   try {
     const user = JSON.parse(localStorage.getItem("userData") || "{}");
     if (user) {
@@ -82,14 +68,18 @@ export const getTotalAmtByCategory = async () => {
 
       transactionSnapshot.forEach((doc) => {
         const transaction = doc.data();
-        const { category_description, amount } = transaction;
+        const { category_description, amount, date } = transaction;
 
-        // Sum amounts by category
-        if (!sumByTypeArray[category_description]) {
-          sumByTypeArray[category_description] = 0;
+        if(date.toDate() >= from && date.toDate() <= to){
+          // Sum amounts by category
+          if (!sumByTypeArray[category_description]) {
+            sumByTypeArray[category_description] = 0;
+          }
+            sumByTypeArray[category_description] += amount;
         }
-        sumByTypeArray[category_description] += amount;
       });
+
+      console.log(sumByTypeArray)
 
       return { success: true, transactionByCategory: sumByTypeArray };
     }
