@@ -49,8 +49,6 @@ export const upsertPaymentTypeService = async (newPaymentType) => {
             const PaymentTypeDocRef = doc(db, "users", user.id, "PaymentType", newPaymentType.id)
             await updateDoc(PaymentTypeDocRef, {
               name: newPaymentType.name,
-              description: newPaymentType.description,
-              status: newPaymentType.status,
               last_updated_date: new Date(),
               last_updated_by: user.id,
             })
@@ -60,8 +58,6 @@ export const upsertPaymentTypeService = async (newPaymentType) => {
             const PaymentTypeDocRef = collection(db, "users", user.id, "PaymentType")
             await addDoc(PaymentTypeDocRef, {
               name: newPaymentType.name,
-              description: newPaymentType.description,
-              status: newPaymentType.status,
               created_date: new Date(),
               created_by: user.id,
               last_updated_date: new Date(),

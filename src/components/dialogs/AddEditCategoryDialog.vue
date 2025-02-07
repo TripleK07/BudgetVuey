@@ -14,7 +14,6 @@ const props = defineProps({
       description: '',
       budget: 0,
       type: 'Expense',
-      status: 'Active',
       mode: 'Add New',
     }),
   },
@@ -38,7 +37,6 @@ const onSubmit = () => {
         description: category.value.description,
         budget: Number(category.value.budget),
         type: category.value.type,
-        status: category.value.status,
       }
 
       emit('update:category', response)
@@ -99,10 +97,6 @@ const emit = defineEmits([
             <VCol cols="12" v-if="category.type?.toLowerCase() != 'expense'">
               <VTextField v-model="category.budget" type="number"
                 :rules="[requiredValidator, positiveValueValidator]" label="Budget of the category" />
-            </VCol>
-
-            <VCol cols="12">
-              <VCheckbox v-model="category.status" true-value="Active" false-value="Inactive" label="Active" />
             </VCol>
           </VRow>
 

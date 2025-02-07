@@ -50,7 +50,6 @@ export const upsertCategoryService = async (newCategory) => {
             await updateDoc(categoryDocRef, {
               description: newCategory.description,
               budget: Number(newCategory.budget),
-              status: newCategory.status,
               type: newCategory.type,
               last_updated_date: new Date(),
               last_updated_by: user.id,
@@ -62,7 +61,6 @@ export const upsertCategoryService = async (newCategory) => {
             await addDoc(categoryDocRef, {
               description: newCategory.description,
               budget: Number(newCategory.budget),
-              status: newCategory.status,
               type: newCategory.type,
               created_date: new Date(),
               created_by: user.id,

@@ -17,8 +17,6 @@ const showPaymentTypeDialog = (type) => {
     paymentType.value = {
       id: type.id,
       name: type.name,
-      description: type.description,
-      status: type.status,
       mode: 'Edit',
     }
   }
@@ -26,8 +24,6 @@ const showPaymentTypeDialog = (type) => {
     paymentType.value = {
       id: null,
       name: null,
-      description: null,
-      status: 'Active',
       mode: 'Add New',
     }
   }
@@ -67,12 +63,6 @@ const updatePaymentType = async (newPaymentType) => {
             <VListItemTitle class="font-weight-medium">
               {{ paymentType.name }}
             </VListItemTitle>
-
-            <v-chip-group>
-                <v-chip v-if="paymentType.description?.trim()"> {{ paymentType.description }} </v-chip>
-                <v-chip :class="`${paymentType.status.toLowerCase() == 'active' ? 'text-success' : 'text-error'} `"> {{
-                  paymentType.status }} </v-chip>
-            </v-chip-group>
 
           </VListItem>
           <VDivider v-if="index < paymentTypes.length - 1" style="border-style: dashed; margin: 5px 0px;" />

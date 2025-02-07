@@ -20,7 +20,6 @@ const showCategoryDialog = (item) => {
       description: item.description,
       budget: Number(item.budget),
       type: item.type,
-      status: item.status,
       mode: 'Edit'
     } 
   }
@@ -30,7 +29,6 @@ const showCategoryDialog = (item) => {
       description: '',
       budget: 0,
       type: 'Expense',
-      status: 'Active',
       mode: 'Add New',
     }
   }
@@ -73,7 +71,6 @@ const updatecategory = async (newCategory) => {
 
           <v-chip-group>
               <v-chip :class="`${category.type.toLowerCase() == 'income' ? 'text-success' : 'text-error'} me-2`"> {{ category.type }} </v-chip>
-              <v-chip :class="`${category.status.toLowerCase() == 'active' ? 'text-success' : 'text-error'} me-2`"> {{ category.status }} </v-chip>
           </v-chip-group>
 
           <template #append>

@@ -12,8 +12,6 @@ const props = defineProps({
     default: () => ({
       id: null,
       name: null,
-      description: null,
-      status: 'Active',
       mode: 'Add New',
     }),
   },
@@ -21,15 +19,6 @@ const props = defineProps({
     type: Boolean,
     required: true,
   },
-})
-
-const isActive = computed({
-  get(){
-    return props.paymentType.status.toLowerCase() === 'active'
-  },
-  set(value){
-    props.paymentType.status = value ? 'Active' : 'Inactive'
-  }
 })
 
 // Local state to manage paymentType (use a copy for local mutation)
@@ -42,8 +31,6 @@ const onSubmit = () => {
         const response = {
           id: paymentType.value.id,
           name: paymentType.value.name,
-          description: paymentType.value.description,
-          status: paymentType.value.status,
         }
         console.log(response)
         emit('update:paymentType', response)
@@ -102,19 +89,6 @@ const emit = defineEmits([
                 placeholder="Enter payment type name" 
                 :rules="[requiredValidator]"
                 autofocus
-              />
-            </VCol>
-
-            <VCol cols="12">
-              <AppTextField v-model="paymentType.description" placeholder="Enter description" />
-            </VCol>
-
-            <VCol cols="12">
-              <VCheckbox
-                v-model="paymentType.status"
-                true-value="Active"
-                false-value="Inactive"
-                label="Active"
               />
             </VCol>
           </VRow>

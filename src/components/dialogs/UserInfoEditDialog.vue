@@ -13,7 +13,6 @@ const props = defineProps({
       contact: '',
       email: '',
       currentPlan: '',
-      status: '',
       avatar: '',
       taskDone: null,
       projectDone: null,

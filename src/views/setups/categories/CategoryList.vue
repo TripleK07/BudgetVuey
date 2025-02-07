@@ -38,10 +38,6 @@ const headers = [
     key: "type",
   },
   {
-    title: "Status",
-    key: "status",
-  },
-  {
     title: "Actions",
     key: "actions",
     sortable: false,
@@ -115,14 +111,6 @@ const getCategoryForDt = () => {
             return b.type.localeCompare(a.type)
         })
       }
-      if (sort[0]?.key === 'status') {
-        filteredCategories = filteredCategories.sort((a, b) => {
-          if (sort[0]?.order === 'asc')
-            return a.status.localeCompare(b.status)
-          else
-            return b.status.localeCompare(a.status)
-        })
-      }
     }
 
   totalCategories.value = filteredCategories.length;
@@ -136,17 +124,6 @@ const getCategoryForDt = () => {
 watch(() => options.value, getCategoryForDt, { deep: true });
 
 watch(() => searchQuery.value, getCategoryForDt);
-
-const resolveCategoryStatusVariant = stat => {
-  const statLowerCase = stat.toLowerCase()
-
-  if (statLowerCase === 'active')
-    return 'success'
-  if (statLowerCase === 'inactive')
-    return 'error'
-  
-  return 'primary'
-}
 
 const resolveCategoryTypeVariant = stat => {
   const statLowerCase = stat.toLowerCase()
@@ -169,7 +146,6 @@ const displayCategoryDialog = (item) => {
       description: item.description,
       budget: Number(item.budget),
       type: item.type,
-      isActive: item.status.toLowerCase() == 'active' ? true : false,
       mode: 'Edit'
     } 
   }
@@ -179,7 +155,6 @@ const displayCategoryDialog = (item) => {
       description: '',
       budget: 0,
       type: 'Expense',
-      isActive: true,
       mode: 'Add New',
     }
   }
@@ -254,12 +229,6 @@ const updateCategory = async (newCategory) => {
           >
             {{ item.raw.type }}
           </VChip>
-        </template>
-
-        <!-- Status -->
-        <template #item.status="{ item }">
-          <IconCircleXFilled stroke={2} color="red" v-show="item.raw.status.toLowerCase() != 'active'" />
-          <IconCircleCheckFilled stroke={2} color="green" v-show="item.raw.status.toLowerCase() == 'active'"/>
         </template>
 
         <template #bottom>
