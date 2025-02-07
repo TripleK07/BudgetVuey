@@ -3,6 +3,7 @@ import transactionList from '@/views/transactions/TransactionList.vue'
 import ExpenseRatioDonut from '@/views/charts/ExpenseRatioDonut.vue'
 import RotatableDay from '@/views/transactions/RotatableDay.vue';
 import { formattedDateMMMYYYY } from '@/helper/format';
+import IncomeExpenseNetCard from '@/views/transactions/IncomeExpenseNetCard.vue';
 
 const refreshKey = ref(0);
 const date = ref(new Date())
@@ -21,6 +22,9 @@ const updateDate = (newDate) => {
   <VRow>
     <VCol cols="12">
       <RotatableDay @update:day="updateDate" />
+    </VCol>
+    <VCol cols="12">
+      <IncomeExpenseNetCard :refreshKey="refreshKey" :date="date"/>
     </VCol>
     <VCol cols="12" sm="12" lg="6">
       <transactionList @update:refresh="reloadTransData" :date="date" />

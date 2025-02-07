@@ -3,7 +3,7 @@ import {
   getTransactionsByDateRange,
   upsertTransactionService,
 } from "@/services/TransactionService"
-import { formattedDateDDMMM, formattedMoney } from "@/helper/format.js"
+import { formattedMoney } from "@/helper/format.js"
 
 const props = defineProps({
   date: {
@@ -33,55 +33,9 @@ const transaction = ref()
 const isVisibleEditDialog = ref(false)
 const totals = ref()
 
-// Computed values for income, expense, and net total
-const updateTotals = computed(() => {
-  const incomeTotal = transactions.value
-    ? transactions.value
-      .filter(
-        (transaction) => transaction.category_type.toLowerCase() === "income"
-      )
-      .reduce((sum, transaction) => sum + transaction.amount, 0)
-    : 0;
-
-  const expenseTotal = transactions.value
-    ? transactions.value
-      .filter(
-        (transaction) => transaction.category_type.toLowerCase() === "expense"
-      )
-      .reduce((sum, transaction) => sum + transaction.amount, 0)
-    : 0;
-
-  const netTotal = incomeTotal - expenseTotal;
-
-  // Update totals ref with computed values
-  totals.value = [
-    {
-      title: "Income",
-      amount: incomeTotal,
-      color: "success",
-      icon: "tabler-trending-up",
-    },
-    {
-      title: "Expense",
-      amount: expenseTotal,
-      color: "error",
-      icon: "tabler-trending-down",
-    },
-    { title: "Net", amount: netTotal, color: "primary", icon: "tabler-coin" },
-  ];
-});
-
 watch(() => props.date, () => {
   loadData()
 });
-
-watch(
-  transactions,
-  () => {
-    updateTotals.value;
-  },
-  { immediate: true }
-);
 
 onBeforeMount(() => {
   loadData();
@@ -161,9 +115,9 @@ const loadData = async () => {
 </script>
 
 <template>
-  <VCard title="Monthly Transactions" :subtitle="'Total transactions : ' + (transactions?.length ?? 0)">
+  <VCard title="Transactions">
     <template #append>
-      <div class="mt-n2">
+      <div class="mt-n2 pt-2">
         <v-btn icon="mdi-plus" size="28" @click="showTransactionDialog()"></v-btn>
         <MoreBtn :menu-list="moreList" class="ml-2" />
       </div>
@@ -185,7 +139,6 @@ const loadData = async () => {
 
             <v-chip-group>
                 <v-chip> {{ transaction.category_description }} </v-chip>
-                <v-chip> {{ formattedDateDDMMM(transaction.date) }} </v-chip>
                 <v-chip> {{ transaction.payment_type_name }} </v-chip>
             </v-chip-group>
 
@@ -201,25 +154,6 @@ const loadData = async () => {
       </VList>
 
       <div v-if="transactions.length < 1" class="no-expense-message">No transactions for this period.</div>
-      
-      <div class="border rounded mt-3 pa-4">
-        <VRow>
-          <VCol v-for="total in totals" :key="total.type" cols="4">
-            <div class="d-flex align-center">
-              <VAvatar rounded size="26" :color="total.color" variant="tonal" class="me-2">
-                <VIcon size="18" :icon="total.icon" />
-              </VAvatar>
-
-              <h6 class="text-base font-weight-medium">
-                {{ total.title }}
-              </h6>
-            </div>
-            <h6 class="text-h4 my-2">
-              {{ formattedMoney(total.amount) }}
-            </h6>
-          </VCol>
-        </VRow>
-      </div>
     </VCardText>
 </VCard>
 
