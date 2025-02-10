@@ -7,18 +7,18 @@ export const getAllPaymentTypesService = async () => {
       const user = JSON.parse(localStorage.getItem("userData") || "{}")
       if (user.id) {
         const userDocRef = doc(db, "users", user.id)
-        const PaymentTypeCollectionRef = collection(userDocRef, "PaymentType")
+        const PaymentTypeCollectionRef = collection(userDocRef, "PaymentTypes")
         const q = query(PaymentTypeCollectionRef, orderBy("last_updated_date","desc"))
         const PaymentTypeSnapshot = await getDocs(q)
   
-        var PaymentType = PaymentTypeSnapshot.docs
+        var PaymentTypes = PaymentTypeSnapshot.docs
         .map((doc) => ({
           id: doc.id,
           ...doc.data(),
         }))
-        return { success: true, PaymentType: PaymentType }
+        return { success: true, PaymentTypes: PaymentTypes }
       }
-      return { success: false, PaymentType: null }
+      return { success: false, PaymentTypes: null }
     } catch (error) {
       console.error("Error fetching payment types: ", error)
     }
@@ -29,13 +29,13 @@ export const deletePaymentTypeService = async (PaymentType_id) => {
     try {
       const user = JSON.parse(localStorage.getItem("userData") || "{}")
       if(user){
-        const PaymentTypeDocRef = doc(db, "users", user.id, "PaymentType", PaymentType_id)
+        const PaymentTypeDocRef = doc(db, "users", user.id, "PaymentTypes", PaymentType_id)
         await deleteDoc(PaymentTypeDocRef)
-        return { success: true, PaymentType: null }
+        return { success: true, PaymentTypes: null }
       }
     } catch (error) {
       console.error("Error deleting payment type: ", error)
-      return { success: false, PaymentType: null }
+      return { success: false, PaymentTypes: null }
     }
 }
   
@@ -46,7 +46,7 @@ export const upsertPaymentTypeService = async (newPaymentType) => {
         if(user){
           if(newPaymentType.id){
             // Update PaymentType
-            const PaymentTypeDocRef = doc(db, "users", user.id, "PaymentType", newPaymentType.id)
+            const PaymentTypeDocRef = doc(db, "users", user.id, "PaymentTypes", newPaymentType.id)
             await updateDoc(PaymentTypeDocRef, {
               name: newPaymentType.name,
               last_updated_date: new Date(),
@@ -55,7 +55,7 @@ export const upsertPaymentTypeService = async (newPaymentType) => {
           }
           else{
             // Add a new PaymentType to the collection
-            const PaymentTypeDocRef = collection(db, "users", user.id, "PaymentType")
+            const PaymentTypeDocRef = collection(db, "users", user.id, "PaymentTypes")
             await addDoc(PaymentTypeDocRef, {
               name: newPaymentType.name,
               created_date: new Date(),

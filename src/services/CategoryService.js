@@ -31,11 +31,11 @@ export const deleteCategoryService = async (category_id) => {
       if(user){
         const categoryDocRef = doc(db, "users", user.id, "Categories", category_id)
         await deleteDoc(categoryDocRef)
-        return { success: true, transactions: null }
+        return { success: true, categories: null }
       }
     } catch (error) {
       console.error("Error deleting category: ", error)
-      return { success: false, transactions: null }
+      return { success: false, categories: null }
     }
 }
   

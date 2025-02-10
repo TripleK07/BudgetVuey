@@ -21,6 +21,7 @@ export default defineConfig({
       registerType: 'autoUpdate',  // Automatically updates the service worker
       workbox: {
         // Configuration options for Workbox
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5 MiB
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/,
@@ -36,27 +37,25 @@ export default defineConfig({
         ],
       },
       manifest: {
-        name: 'My Vue 3 PWA',
+        name: 'Budget Vuey',
         short_name: 'Budget Vuey',
         description: 'Smart managing your expenses',
         theme_color: '#4DBA87',
+        start_url: '/',
+        display: 'standalone',
+        background_color: '#ffffff',
         icons: [
           {
-            //src: '/icons/icon-192x192.png',
             src: 'icon_192x192.png',
             sizes: '192x192',
             type: 'image/png',
           },
           {
-            //src: '/icons/icon-512x512.png',
             src: 'icon.png',
             sizes: '512x512',
             type: 'image/png',
           },
         ],
-        start_url: '/',
-        display: 'standalone',
-        background_color: '#ffffff',
       },
     }),
     // https://github.com/vuetifyjs/vuetify-loader/tree/next/packages/vite-plugin

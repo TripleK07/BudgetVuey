@@ -153,7 +153,7 @@ const loadData = async () => {
         </template>
       </VList>
 
-      <div v-if="transactions.length < 1" class="no-expense-message">No transactions for this period.</div>
+      <div v-if="transactions.length < 1" class="no-expense-message">No transactions for this day.</div>
     </VCardText>
 </VCard>
 

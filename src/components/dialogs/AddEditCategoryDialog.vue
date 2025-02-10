@@ -94,7 +94,7 @@ const emit = defineEmits([
                 class="text-capitalize" placeholder="Choose category type" />
             </Vcol>
 
-            <VCol cols="12" v-if="category.type?.toLowerCase() != 'expense'">
+            <VCol cols="12" v-if="category.type?.toLowerCase() == 'expense'">
               <VTextField v-model="category.budget" type="number"
                 :rules="[requiredValidator, positiveValueValidator]" label="Budget of the category" />
             </VCol>

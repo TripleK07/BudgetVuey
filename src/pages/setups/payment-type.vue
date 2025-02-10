@@ -1,9 +1,6 @@
 <script setup>
 import { upsertPaymentTypeService, getAllPaymentTypesService } from "@/services/PaymentTypeService"
 
-const router = useRouter();
-const route = useRoute();
-
 const paymentTypes = ref();
 const paymentType = ref();
 const isVisibleEditDialog = ref(false)
@@ -33,7 +30,7 @@ const showPaymentTypeDialog = (type) => {
 const loadData = async () => {
   var response = await getAllPaymentTypesService()
   if (response.success) {
-    paymentTypes.value = response.PaymentType
+    paymentTypes.value = response.PaymentTypes
   }
 }
 

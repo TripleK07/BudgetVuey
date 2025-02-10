@@ -25,7 +25,7 @@ const showCategoryDialog = (item) => {
   }
   else{
     category.value = {
-      id: '',
+      id: null,
       description: '',
       budget: 0,
       type: 'Expense',

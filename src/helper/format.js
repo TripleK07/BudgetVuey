@@ -31,5 +31,8 @@ export const formattedDateDDMMM = (pdate) => {
 }
 
 export const formattedMoney = (pAmt) => {
-  return Intl.NumberFormat('en-US').format(pAmt);
+  return Intl.NumberFormat('en-US',{
+    minimumFractionDigits: 2,  // Ensures at least two decimal places
+    maximumFractionDigits: 2   // Limits to two decimal places)
+  }).format(pAmt);
 }

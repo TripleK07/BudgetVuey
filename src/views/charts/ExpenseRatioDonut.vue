@@ -59,9 +59,10 @@ const loadData = async () => {
     //series.value = Object.values(response.transactionByCategory)  // cannot bind from Object, need loop through
     //seriesTitle.value = Object.keys(response.transactionByCategory)
     for (const [key, value] of Object.entries(response.transactionByCategory)) {
-      series.value.push(value)
+      const roundedValue = Math.round(value * 100) / 100;
+      series.value.push(roundedValue)
       seriesTitle.value.push(key)
-      totalAmt.value += value
+      totalAmt.value += roundedValue
     }
   }
 }
@@ -108,7 +109,7 @@ const getDonutChartConfig = themeColors => {
     colors: Object.values(donutColors),
     dataLabels: {
       enabled: true,
-      formatter: val => '$' + `${parseInt(val, 10)}%`,
+      formatter: val => `${parseInt(val, 10)}%`,
     },
     legend: {
       position: 'bottom',
@@ -131,7 +132,7 @@ const getDonutChartConfig = themeColors => {
             value: {
               fontSize: '1.125rem',
               color: themeSecondaryTextColor,
-              formatter: val => '$' + `${formattedMoney(parseInt(val, 10))}`,
+              formatter: val => '$' + `${formattedMoney(val)}`,
             },
             total: {
               show: true,
@@ -191,5 +192,5 @@ const getDonutChartConfig = themeColors => {
 <template>
   <VueApexCharts v-if="series.length > 0" type="donut" height="410" :options="expenseRationChartConfig"
     :series="series" />
-  <div v-if="series.length < 1" class="no-expense-message">No transactions for this.</div>
+  <div v-if="series.length < 1" class="no-expense-message">No transactions for this period.</div>
 </template>

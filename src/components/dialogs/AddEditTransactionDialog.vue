@@ -49,7 +49,7 @@ const loadData = async () => {
 
   response = await getAllPaymentTypesService()
   if (response.success) {
-    paymentTypes.value = response.PaymentType
+    paymentTypes.value = response.PaymentTypes
   }
 }
 
@@ -101,28 +101,60 @@ const emit = defineEmits([
   'update:transaction',
 ])
 
+const RmainingMessage = ref({
+  msg: 'Select category to view budget.',
+  icon: 'tabler-pig-money',
+  color: 'color: rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity))'
+})
+
 watch(
-  transaction,
+  () => [transaction.value.category_id, transaction.value.amount],
   async () => {
     if (transaction.value.category_id) {
-      limitToSpend.value = NaN
+      limitToSpend.value = 0;
       
-      var selectedCategory = categories.value.find(category => category.id === transaction.value.category_id)
-      var budget = selectedCategory.budget
-      if (budget > 0) {
-        var filteredDate = getStartAndEndOfMonth(new Date(transaction.value.date))
-        var response = await getTotalAmtByCategory(filteredDate.from, filteredDate.to)
+      var selectedCategory = categories.value.find(category => category.id === transaction.value.category_id);
+      var budget = selectedCategory.budget;
+
+      if(selectedCategory.type.toLowerCase() != 'expense'){
+        RmainingMessage.value = {}
+      }
+      else if (budget > 0) {
+        var filteredDate = getStartAndEndOfMonth(new Date(transaction.value.date));
+        var response = await getTotalAmtByCategory(filteredDate.from, filteredDate.to);
         if (response.success) {
-          var spent = response.transactionByCategory[selectedCategory.description] ?? 0
-          limitToSpend.value = budget - spent
+          var spent = response.transactionByCategory[selectedCategory.description] ?? 0;
+          limitToSpend.value = budget - spent - transaction.value.amount;
+        }
+
+        if(limitToSpend.value == 0)
+        {
+          RmainingMessage.value.msg = 'Select category to view budget.'
+          RmainingMessage.value.icon = 'tabler-pig-money'
+          RmainingMessage.value.color = 'color: rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity))'
+        }
+        else if(limitToSpend.value > 0)
+        {
+          RmainingMessage.value.msg = 'Remain $' + Math.abs(limitToSpend.value)
+          RmainingMessage.value.icon = 'tabler-circle-check-filled'
+          RmainingMessage.value.color = 'green'
+        }
+        else{
+          RmainingMessage.value.msg = 'Overspent $' + Math.abs(limitToSpend.value) 
+          RmainingMessage.value.icon = 'tabler-alert-circle-filled'
+          RmainingMessage.value.color = 'red'
         }
       }
-      console.log("left : ", limitToSpend.value)
+      else
+      {
+        RmainingMessage.value.msg = 'No budget defined.'
+        RmainingMessage.value.icon = 'tabler-pig-money'
+        RmainingMessage.value.color = 'color: rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity))'
+      }
     }
   },
   { deep: true }
-);
-
+)
 </script>
 
 <template>
@@ -156,13 +188,15 @@ watch(
             <VCol cols="12">
               <AppSelect v-model="transaction.category_id" :items="categories" item-value="id" item-title="description"
                 :rules="[requiredValidator]" placeholder="Choose category" />
-              <span v-if="limitToSpend && limitToSpend > 0">
-                <VIcon size="20" icon="tabler-circle-check-filled" style="color:green; margin-top: -4px;" />
-                <v-label style="color:green; padding:2px 0px 0px 2px;"> Remain ${{ Math.abs(limitToSpend) }}</v-label>
-              </span>
-              <span v-if="limitToSpend && limitToSpend < 1">
-                <VIcon size="20" icon="tabler-alert-circle-filled" style="color:red; margin-top: -4px;" />
-                <v-label style="color:red; padding:2px 0px 0px 2px;"> Overspent ${{ Math.abs(limitToSpend) }}</v-label>
+              <span>
+                <VIcon size="18" 
+                  :icon="RmainingMessage.icon" 
+                  style="margin-top: -4px;"
+                  :style="{ color:RmainingMessage.color }" />
+                <v-label 
+                  style="font-size: 0.9rem;"
+                  :style="{ color:RmainingMessage.color, padding: '2px 0px 0px 2px' }"> {{ RmainingMessage.msg }}
+                </v-label>
               </span>
             </VCol>
             <VCol cols="12">

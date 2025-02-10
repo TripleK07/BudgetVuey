@@ -1,25 +1,55 @@
+/* Hide the scrollbar for the entire page */
+html {
+  /* Hide the scrollbar */
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+
+body {
+  overflow-y: scroll; /* Allow scrolling */
+  scrollbar-width: none; /* Firefox-specific */
+}
+
+:root {
+  --scrollbar-compensation: 0px; /* Initialize */
+}
+
+/* For WebKit browsers (Chrome, Safari) */
+body::-webkit-scrollbar {
+  display: none;
+}
+
 /* ----------------  overwrite  ---------------*/
 
 .card-list .v-list-item:not(:last-child) {
-    padding-block-end: 0px !important;
+  padding-block-end: 0px !important;
 }
 
 .layout-page-content {
-    padding-inline: 0.5rem !important;
+  padding-inline: 0.5rem !important;
 }
 
-.v-card-item+.v-card-text {
-    padding: 12px;
+.v-card-item + .v-card-text {
+  padding: 12px;
 }
 
 .v-card-item {
-    padding: 12px;
+  padding: 12px;
 }
 
 /* ----------------  custom  ---------------*/
 
 .no-expense-message {
-    text-align: center;
-    font-size: 1.1rem;
-    margin-bottom: 40px;
+  text-align: center;
+  font-size: 1.1rem;
+  margin-bottom: 40px;
+}
+
+.flatpickr-monthSelect-theme-dark .flatpickr-monthSelect-month.selected,
+.flatpickr-monthSelect-theme-dark .flatpickr-monthSelect-month.startRange,
+.flatpickr-monthSelect-theme-dark .flatpickr-monthSelect-month.endRange,
+.flatpickr-monthSelect-month.selected, .flatpickr-monthSelect-month.startRange, 
+.flatpickr-monthSelect-month.endRange  {
+  background: rgb(var(--v-theme-primary)) !important;
+  border-color: rgba(var(--v-border-color), var(--v-border-opacity)) !important;
 }

@@ -11,6 +11,7 @@ declare module '@vue/runtime-core' {
   export interface GlobalComponents {
     AddAuthenticatorAppDialog: typeof import('./src/components/dialogs/AddAuthenticatorAppDialog.vue')['default']
     AddEditAddressDialog: typeof import('./src/components/dialogs/AddEditAddressDialog.vue')['default']
+    AddEditBudgetDialog: typeof import('./src/components/dialogs/AddEditBudgetDialog.vue')['default']
     AddEditCategoryDialog: typeof import('./src/components/dialogs/AddEditCategoryDialog.vue')['default']
     AddEditPaymentTypeDialog: typeof import('./src/components/dialogs/AddEditPaymentTypeDialog.vue')['default']
     AddEditPermissionDialog: typeof import('./src/components/dialogs/AddEditPermissionDialog.vue')['default']

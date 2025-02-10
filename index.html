@@ -7,6 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BudgetVuey</title>
   <link rel="stylesheet" type="text/css" href="/loader.css" />
+  <link rel="manifest" href="/manifest.webmanifest" />
 </head>
 
 <body>
@@ -55,6 +56,22 @@
 
     if (primaryColor)
       document.documentElement.style.setProperty('--initial-loader-color', primaryColor)
+
+      //disable zoom-in zoom-out in PWA. Costly but let's try
+      document.addEventListener("gesturestart", function (e) {
+        e.preventDefault();
+          document.body.style.zoom = 1;
+      });
+
+      document.addEventListener("gesturechange", function (e) {
+        e.preventDefault();
+
+        document.body.style.zoom = 1;
+      });
+      document.addEventListener("gestureend", function (e) {
+          e.preventDefault();
+          document.body.style.zoom = 1;
+      });
   </script>
 </body>
 

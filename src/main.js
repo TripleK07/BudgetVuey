@@ -1,3 +1,22 @@
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.ready.then((registration) => {
+      registration.addEventListener('updatefound', () => {
+        // New service worker is being installed
+        const newWorker = registration.installing;
+  
+        newWorker.addEventListener('statechange', () => {
+          if (newWorker.state === 'activated') {
+            // When the new service worker is activated, reload the page to get the updated app
+            window.location.reload();
+          }
+        });
+      });
+  
+      // Optionally, you can force an immediate update
+      registration.update();
+    });
+  }
+
 /* eslint-disable import/order */
 import '@/@iconify/icons-bundle'
 import App from '@/App.vue'

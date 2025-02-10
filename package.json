@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 82",
     "build": "vite build",
+    "serve": "PORT=4433 serve dist",
     "preview": "vite preview --port 5050",
     "lint": "eslint . -c .eslintrc.js --fix --ext .ts,.js,.vue,.tsx,.jsx",
     "build:icons": "node src/@iconify/build-icons.js",
@@ -24,6 +25,7 @@
     "chart.js": "4.3.0",
     "eslint-import-resolver-alias": "^1.1.2",
     "firebase": "^11.2.0",
+    "flatpickr": "^4.6.13",
     "jwt-decode": "3.1.2",
     "pinia": "2.0.35",
     "prismjs": "1.29.0",
