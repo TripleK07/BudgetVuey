@@ -116,16 +116,16 @@ const loadData = async () => {
                 <VCol v-for="total in totals" :key="total.type" cols="4">
                     <div class="d-flex align-center">
                         <VAvatar rounded size="26" :color="total.color" variant="tonal" class="me-2">
-                            <VIcon size="18" :icon="total.icon" />
+                            <VIcon size="15" :icon="total.icon" />
                         </VAvatar>
 
                         <h6 class="text-base font-weight-medium">
                             {{ total.title }}
                         </h6>
                     </div>
-                    <h6 class="text-h4 my-2">
+                    <div style="font-size: 0.85rem; margin:10px 0px !important; font-weight:bold;">
                         {{ formattedMoney(total.amount) }}
-                    </h6>
+                    </div>
                 </VCol>
             </VRow>
         </div>

@@ -6,6 +6,10 @@ import {
   updateDoc,
   addDoc,
   deleteDoc,
+  Timestamp,
+  query,
+  where,
+  orderBy,
 } from "firebase/firestore";
 import { getCurrentUserInfo } from "@/helper/auth";
 
@@ -157,6 +161,46 @@ export const getTotalExpenseByPaymentTypeForThisMonth = async (
     return { success: false, transactionByCategory: null };
   }
 };
+
+export const getTotalTransForMonth = async (year, month, categoryType = 'Expense') => {
+  try {
+    const user = JSON.parse(localStorage.getItem("userData") || "{}");
+    if (user) {
+
+      const startOfMonth = new Date(year, month - 1, 1);  // First day of the month
+      const endOfMonth = new Date(year, month, 0);        // Last day of the month
+      
+      // Firestore's Timestamp object
+      const startTimestamp = Timestamp.fromDate(startOfMonth);
+      const endTimestamp = Timestamp.fromDate(endOfMonth);
+
+      // Firestore query to filter by category and date range
+      const transactionsQuery = query(
+        collection(db, 'users', user.id, 'Transactions'),
+        where('date', '>=', startTimestamp),
+        where('date', '<=', endTimestamp),
+        where('category_type', '==', categoryType),
+        orderBy('date')
+      );
+
+      const querySnapshot = await getDocs(transactionsQuery);
+      let totalAmount = 0;
+
+      querySnapshot.forEach((doc) => {
+        const transaction = doc.data();
+        totalAmount += transaction.amount;  // Sum the amount
+      });
+
+      return totalAmount; 
+    }
+    else{
+  
+    }
+  }catch(error){
+    console.error("Error fetching transactions: ", error);
+    return { success: false, transactions: null };
+  }
+}
 
 //upsert to firebase
 export const upsertTransactionService = async (newTransaction) => {
