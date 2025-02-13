@@ -94,6 +94,16 @@ export const getHorizontalBarChartConfig = themeColors => {
         position: 'top',
         labels: { color: legendColor },
       },
+      datalabels: {
+        anchor: 'end',
+        align: 'end',
+        color: labelColor,
+        formatter:(value) => {
+          if(value === 0)
+            return ''
+          return value;
+        }
+      },
     },
   }
 }

@@ -30,14 +30,16 @@ const data = {
   ],
   datasets: [
     {
-      maxBarThickness: 10,
+      maxBarThickness: 12,
+      categoryPercentage: 0.7,
       label: props.data.first_title,
       backgroundColor: props.data.first_color,
       borderColor: 'transparent',
       data: props.data.monthlyExpenses,
     },
     {
-      maxBarThickness: 10,
+      maxBarThickness: 12,
+      categoryPercentage: 0.7,
       backgroundColor: props.data.second_color,
       label: props.data.second_title,
       borderColor: 'transparent',

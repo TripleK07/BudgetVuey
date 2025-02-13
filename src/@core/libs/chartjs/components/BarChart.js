@@ -1,8 +1,10 @@
 import { BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Title, Tooltip } from 'chart.js'
 import { defineComponent } from 'vue'
 import { Bar } from 'vue-chartjs'
+import ChartDataLabels  from 'chartjs-plugin-datalabels';
 
 ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale)
+ChartJS.register(ChartDataLabels);
 export default defineComponent({
   name: 'BarChart',
   props: {

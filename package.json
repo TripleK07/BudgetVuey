@@ -23,6 +23,7 @@
     "axios": "1.4.0",
     "axios-mock-adapter": "1.21.4",
     "chart.js": "4.3.0",
+    "chartjs-plugin-datalabels": "^2.2.0",
     "eslint-import-resolver-alias": "^1.1.2",
     "firebase": "^11.2.0",
     "flatpickr": "^4.6.13",
