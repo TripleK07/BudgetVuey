@@ -37,6 +37,12 @@ body::-webkit-scrollbar {
   padding: 12px;
 }
 
+/* @media (display-mode: standalone) {
+  html {
+    background-color: var(--v-theme-background) !important;
+  }
+} */
+
 /* ----------------  custom  ---------------*/
 
 .no-expense-message {

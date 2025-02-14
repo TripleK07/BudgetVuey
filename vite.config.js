@@ -40,7 +40,7 @@ export default defineConfig({
         name: 'Budget Vuey',
         short_name: 'Budget Vuey',
         description: 'Smart managing your expenses',
-        theme_color: '#4DBA87',
+        theme_color: '#25293c',
         start_url: '/',
         display: 'standalone',
         background_color: '#ffffff',

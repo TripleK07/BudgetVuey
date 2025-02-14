@@ -32,7 +32,7 @@ const userProfileList = [
     type: 'navItem',
     icon: 'tabler-user',
     title: 'Profile',
-    to: '/',
+    to: '/setups/profile'
     // to: {
     //   name: 'apps-user-view-id',
     //   params: { id: 21 },
@@ -46,19 +46,6 @@ const userProfileList = [
     //   name: 'pages-account-settings-tab',
     //   params: { tab: 'account' },
     // },
-  },
-  {
-    type: 'navItem',
-    icon: 'tabler-credit-card',
-    title: 'Billing',
-    // to: {
-    //   name: 'pages-account-settings-tab',
-    //   params: { tab: 'billing-plans' },
-    // },
-    badgeProps: {
-      color: 'error',
-      content: '3',
-    },
   },
   { type: 'divider' },
   {
