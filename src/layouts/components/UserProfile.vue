@@ -92,7 +92,7 @@ const userProfileList = [
     >
       <VImg
         v-if="userData && userData.avatar"
-        :src="userData.avatar"
+        :src="`/images/avatars/${userData.avatar}`"
       />
       <VIcon
         v-else
@@ -124,7 +124,7 @@ const userProfileList = [
                   >
                     <VImg
                       v-if="userData && userData.avatar"
-                      :src="userData.avatar"
+                      :src="`/images/avatars/${userData.avatar}`"
                     />
                     <VIcon
                       v-else
@@ -134,11 +134,11 @@ const userProfileList = [
                 </VBadge>
               </VListItemAction>
             </template>
-
-            <VListItemTitle class="font-weight-medium">
-              {{ userData.fullName || userData.username || userData.email }}
+            <VListItemSubtitle>Welcome!</VListItemSubtitle>
+            <VListItemTitle class="font-weight-medium" style="font-size:.8rem;">
+              {{ userData.username || userData.email.replace('googlemail.com','gmail.com') }}
             </VListItemTitle>
-            <VListItemSubtitle>{{ userData.role }}</VListItemSubtitle>
+            
           </VListItem>
 
           <PerfectScrollbar :options="{ wheelPropagation: false }">

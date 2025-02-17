@@ -7,10 +7,12 @@ import {
   signOut,
 } from "firebase/auth"
 import { getFirestore, doc, setDoc } from 'firebase/firestore'
+import { getUserInfoService, createUserService} from '@/services/UserService'
 
 const auth = getAuth()
 const provider = new GoogleAuthProvider()
 
+//register
 export const firebaseCreateUserWithEmailAndPassword = async (
   username,
   email,
@@ -18,12 +20,12 @@ export const firebaseCreateUserWithEmailAndPassword = async (
 ) => {
   try {
     const r = await createUserWithEmailAndPassword(getAuth(), email, password);
-    await createUser(r.user, username);
+    await createUserService(r.user, username);
     localStorage.setItem("accessToken", JSON.stringify(r.user.accessToken));
 
     const user = {
       id: r.user.uid,
-      fullName: username,
+      username: username,
       password: password,
       email: email,
       role: "admin",
@@ -44,18 +46,18 @@ export const firebaseCreateUserWithEmailAndPassword = async (
   }
 };
 
+//googleAuth
 export const signInWithGoogle = async () => {
   try {
-    //const provider = new GoogleAuthProvider();
     const r = await signInWithPopup(auth, provider);
-
-    await createUser(r.user);
-
+    await createUserService(r.user);
+    
     localStorage.setItem("accessToken", JSON.stringify(r.user.accessToken));
     const user = {
       id: r.user.uid,
-      fullName: r.user.displayName,
+      username: r.user?.username,
       email: r.user.email,
+      avatar: 'avatar-1.png',
       role: "admin",
       abilities: [
         {
@@ -64,6 +66,13 @@ export const signInWithGoogle = async () => {
         },
       ],
     };
+
+    //existing user?
+    var response = await getUserInfoService(r.user.uid)
+    if(response.success){
+      user.username = response.user.username
+      user.avatar = response.user.avatar ?? 'avatar-3.png'
+    }
 
     localStorage.setItem("userAbilities", JSON.stringify(user.abilities));
     localStorage.setItem("userData", JSON.stringify(user));
@@ -74,34 +83,36 @@ export const signInWithGoogle = async () => {
   }
 };
 
+//basicAuth
 export const firebaseLogin = async (email, password) => {
   try {
     const r = await signInWithEmailAndPassword(getAuth(), email, password);
 
-    localStorage.setItem("accessToken", JSON.stringify(r.user.accessToken));
-    const user = {
-      id: r.user.uid,
-      fullName: r.user.displayName,
-      email: r.user.email,
-      role: "admin",
-      abilities: [
-        {
-          action: "manage",
-          subject: "all",
-        },
-      ],
-    };
+    var response = await getUserInfoService(r.user.uid)
+    if(response.success){
+      localStorage.setItem("accessToken", JSON.stringify(r.user.accessToken))
+      const user = {
+        id: r.user.uid,
+        username: response.user?.username,
+        email: response.user.email,
+        avatar: response.user.avatar ?? 'avatar-3.png',
+        role: "admin",
+        abilities: [
+          {
+            action: "manage",
+            subject: "all",
+          },
+        ],
+      }
 
-    localStorage.setItem("userAbilities", JSON.stringify(user.abilities));
-    localStorage.setItem("userData", JSON.stringify(user));
-
-    return { success: true, user: user };
+      localStorage.setItem("userAbilities", JSON.stringify(user.abilities))
+      localStorage.setItem("userData", JSON.stringify(user))
+      return { success: true, user: user}
+    }
+    return { success: false, user: null };
   } catch (error) {
     return handleFirebaseError(error);
   }
-
-  //const userCredential = await signInWithEmailAndPassword(auth, email, password);
-  //return { success: true, message: 'Login successful!' };
 };
 
 export const firebaseSignOut = async () => {
@@ -111,18 +122,6 @@ export const firebaseSignOut = async () => {
   }catch(error){
     return handleFirebaseError(error);
   }
-}
-
-// Save user data to Firestore
-const createUser = async (user, username) => {
-  const userRef = doc(getFirestore(), 'users', user.uid);
-  var userData = {
-    id : user.uid,
-    username : username ?? user.email,
-    email : user.email,
-    created_date : new Date()
-  }
-  await setDoc(userRef, userData);
 }
 
 // Handle Firebase errors and return user-friendly messages
