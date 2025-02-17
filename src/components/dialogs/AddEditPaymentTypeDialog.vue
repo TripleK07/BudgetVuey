@@ -32,7 +32,6 @@ const onSubmit = () => {
           id: paymentType.value.id,
           name: paymentType.value.name,
         }
-        console.log(response)
         emit('update:paymentType', response)
         emit('update:isDialogVisible', false)
         refPermissionForm.value?.reset()

@@ -1,4 +1,4 @@
-import { db } from "@/firebase";
+import { db } from "@/firebase"
 import {
   doc,
   collection,
@@ -10,102 +10,102 @@ import {
   query,
   where,
   orderBy,
-} from "firebase/firestore";
-import { getCurrentUserInfo } from "@/helper/auth";
+} from "firebase/firestore"
+import { useUserDataStore } from "@/stores/userDataStore"
 
 //fetch all
 export const getAllTransactionService = async () => {
   try {
-    const user = getCurrentUserInfo();
+    const user = useUserDataStore().getUserProfile()
     if (user) {
-      const userDocRef = doc(db, "users", user.id);
-      const transactionCollectionRef = collection(userDocRef, "Transactions");
-      const transactionSnapshot = await getDocs(transactionCollectionRef);
+      const userDocRef = doc(db, "users", user.id)
+      const transactionCollectionRef = collection(userDocRef, "Transactions")
+      const transactionSnapshot = await getDocs(transactionCollectionRef)
 
       var transactions = transactionSnapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
-      }));
-      return { success: true, transactions: transactions };
+      }))
+      return { success: true, transactions: transactions }
     }
-    return { success: false, transactions: null };
+    return { success: false, transactions: null }
   } catch (error) {
-    console.log("Error fetching transactions", error);
+    console.log("Error fetching transactions", error)
   }
-};
+}
 
 export const getTransactionsByDateRange = async (from, to) => {
   try {
-    const user = getCurrentUserInfo();
+    const user = useUserDataStore().getUserProfile()
     if (user) {
-      const userDocRef = doc(db, "users", user.id);
-      const transactionCollectionRef = collection(userDocRef, "Transactions");
-      const transactionSnapshot = await getDocs(transactionCollectionRef);
+      const userDocRef = doc(db, "users", user.id)
+      const transactionCollectionRef = collection(userDocRef, "Transactions")
+      const transactionSnapshot = await getDocs(transactionCollectionRef)
 
       var transactions = transactionSnapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
-      }));
+      }))
 
       var filtredTrans = transactions.filter((tran) => {
-        const tempDate = tran.date.toDate();
-        return tempDate >= from.setHours(0, 0, 0, 0) && tempDate <= to.setHours(23, 59, 59, 999);
-      });
+        const tempDate = tran.date.toDate()
+        return tempDate >= from.setHours(0, 0, 0, 0) && tempDate <= to.setHours(23, 59, 59, 999)
+      })
 
-      return { success: true, transactions: filtredTrans };
+      return { success: true, transactions: filtredTrans }
     }
-    return { success: false, transactions: null };
+    return { success: false, transactions: null }
   } catch (error) {
-    console.log("Error fetching transactions", error);
-    return { success: false, transactions: null };
+    console.log("Error fetching transactions", error)
+    return { success: false, transactions: null }
   }
-};
+}
 
 export const getTotalAmtByCategory = async (from, to) => {
   try {
-    const user = JSON.parse(localStorage.getItem("userData") || "{}");
+    const user = useUserDataStore().getUserProfile()
     if (user) {
-      const userDocRef = doc(db, "users", user.id);
-      const transactionCollectionRef = collection(userDocRef, "Transactions");
-      const transactionSnapshot = await getDocs(transactionCollectionRef);
-      const sumByTypeArray = {};
+      const userDocRef = doc(db, "users", user.id)
+      const transactionCollectionRef = collection(userDocRef, "Transactions")
+      const transactionSnapshot = await getDocs(transactionCollectionRef)
+      const sumByTypeArray = {}
 
       transactionSnapshot.forEach((doc) => {
-        const transaction = doc.data();
-        const { category_description, amount, date } = transaction;
+        const transaction = doc.data()
+        const { category_description, amount, date } = transaction
 
         if(date.toDate() >= from && date.toDate() <= to){
           // Sum amounts by category
           if (!sumByTypeArray[category_description]) {
-            sumByTypeArray[category_description] = 0;
+            sumByTypeArray[category_description] = 0
           }
-            sumByTypeArray[category_description] += amount;
+            sumByTypeArray[category_description] += amount
         }
-      });
+      })
 
       console.log(sumByTypeArray)
 
-      return { success: true, transactionByCategory: sumByTypeArray };
+      return { success: true, transactionByCategory: sumByTypeArray }
     }
   } catch (error) {
-    console.error("Error deleting transaction: ", error);
-    return { success: false, transactionByCategory: null };
+    console.error("Error deleting transaction: ", error)
+    return { success: false, transactionByCategory: null }
   }
-};
+}
 
 export const getTotalExpenseByCategoryForThisMonth = async (filteredDate) => {
   try {
-    const user = JSON.parse(localStorage.getItem("userData") || "{}");
+    const user = useUserDataStore().getUserProfile()
     if (user) {
-      const userDocRef = doc(db, "users", user.id);
-      const transactionCollectionRef = collection(userDocRef, "Transactions");
-      const transactionSnapshot = await getDocs(transactionCollectionRef);
-      const sumByTypeArray = {};
+      const userDocRef = doc(db, "users", user.id)
+      const transactionCollectionRef = collection(userDocRef, "Transactions")
+      const transactionSnapshot = await getDocs(transactionCollectionRef)
+      const sumByTypeArray = {}
 
       transactionSnapshot.forEach((doc) => {
-        const transaction = doc.data();
+        const transaction = doc.data()
         const { category_description, amount, date, category_type } =
-          transaction;
+          transaction
 
         if (
           date.toDate().getFullYear() === filteredDate.getFullYear() &&
@@ -113,34 +113,34 @@ export const getTotalExpenseByCategoryForThisMonth = async (filteredDate) => {
           category_type.toLowerCase() === "expense"
         ) {
           if (!sumByTypeArray[category_description]) {
-            sumByTypeArray[category_description] = 0;
+            sumByTypeArray[category_description] = 0
           }
-          sumByTypeArray[category_description] += amount;
+          sumByTypeArray[category_description] += amount
         }
-      });
+      })
 
-      return { success: true, transactionByCategory: sumByTypeArray };
+      return { success: true, transactionByCategory: sumByTypeArray }
     }
   } catch (error) {
-    console.error("Error deleting transaction: ", error);
-    return { success: false, transactionByCategory: null };
+    console.error("Error deleting transaction: ", error)
+    return { success: false, transactionByCategory: null }
   }
-};
+}
 
 export const getTotalExpenseByPaymentTypeForThisMonth = async (
   filteredDate
 ) => {
   try {
-    const user = JSON.parse(localStorage.getItem("userData") || "{}");
+    const user = useUserDataStore().getUserProfile()
     if (user) {
-      const userDocRef = doc(db, "users", user.id);
-      const transactionCollectionRef = collection(userDocRef, "Transactions");
-      const transactionSnapshot = await getDocs(transactionCollectionRef);
-      const sumByTypeArray = {};
+      const userDocRef = doc(db, "users", user.id)
+      const transactionCollectionRef = collection(userDocRef, "Transactions")
+      const transactionSnapshot = await getDocs(transactionCollectionRef)
+      const sumByTypeArray = {}
 
       transactionSnapshot.forEach((doc) => {
-        const transaction = doc.data();
-        const { payment_type_name, amount, date, category_type } = transaction;
+        const transaction = doc.data()
+        const { payment_type_name, amount, date, category_type } = transaction
 
         if (
           date.toDate().getFullYear() === filteredDate.getFullYear() &&
@@ -148,31 +148,31 @@ export const getTotalExpenseByPaymentTypeForThisMonth = async (
           category_type.toLowerCase() === "expense"
         ) {
           if (!sumByTypeArray[payment_type_name]) {
-            sumByTypeArray[payment_type_name] = 0;
+            sumByTypeArray[payment_type_name] = 0
           }
-          sumByTypeArray[payment_type_name] += amount;
+          sumByTypeArray[payment_type_name] += amount
         }
-      });
+      })
 
-      return { success: true, transactionByCategory: sumByTypeArray };
+      return { success: true, transactionByCategory: sumByTypeArray }
     }
   } catch (error) {
-    console.error("Error deleting transaction: ", error);
-    return { success: false, transactionByCategory: null };
+    console.error("Error deleting transaction: ", error)
+    return { success: false, transactionByCategory: null }
   }
-};
+}
 
 export const getTotalTransForMonth = async (year, month, categoryType = 'Expense') => {
   try {
-    const user = JSON.parse(localStorage.getItem("userData") || "{}");
+    const user = useUserDataStore().getUserProfile()
     if (user) {
 
-      const startOfMonth = new Date(year, month - 1, 1);  // First day of the month
-      const endOfMonth = new Date(year, month, 0);        // Last day of the month
+      const startOfMonth = new Date(year, month - 1, 1)  // First day of the month
+      const endOfMonth = new Date(year, month, 0)        // Last day of the month
       
       // Firestore's Timestamp object
-      const startTimestamp = Timestamp.fromDate(startOfMonth);
-      const endTimestamp = Timestamp.fromDate(endOfMonth);
+      const startTimestamp = Timestamp.fromDate(startOfMonth)
+      const endTimestamp = Timestamp.fromDate(endOfMonth)
 
       // Firestore query to filter by category and date range
       const transactionsQuery = query(
@@ -181,43 +181,43 @@ export const getTotalTransForMonth = async (year, month, categoryType = 'Expense
         where('date', '<=', endTimestamp),
         where('category_type', '==', categoryType),
         orderBy('date')
-      );
+      )
 
-      const querySnapshot = await getDocs(transactionsQuery);
-      let totalAmount = 0;
+      const querySnapshot = await getDocs(transactionsQuery)
+      let totalAmount = 0
 
       querySnapshot.forEach((doc) => {
-        const transaction = doc.data();
-        totalAmount += transaction.amount;  // Sum the amount
-      });
+        const transaction = doc.data()
+        totalAmount += transaction.amount  // Sum the amount
+      })
 
-      return totalAmount; 
+      return totalAmount 
     }
     else{
   
     }
   }catch(error){
-    console.error("Error fetching transactions: ", error);
-    return { success: false, transactions: null };
+    console.error("Error fetching transactions: ", error)
+    return { success: false, transactions: null }
   }
 }
 
 //upsert to firebase
 export const upsertTransactionService = async (newTransaction) => {
   // separate id not to duplicate id property in firebase using ...newTransaction
-  const { id, ...transactionWithoutId } = newTransaction;
+  const { id, ...transactionWithoutId } = newTransaction
 
   try {
-    const user = JSON.parse(localStorage.getItem("userData") || "{}");
+    const user = useUserDataStore().getUserProfile()
     if (user) {
       if (id) {
         // Update item
-        const transactionDocRef = doc(db, "users", user.id, "Transactions", id);
+        const transactionDocRef = doc(db, "users", user.id, "Transactions", id)
         await updateDoc(transactionDocRef, {
           ...transactionWithoutId,
           last_updated_date: new Date(),
           last_updated_by: user.id,
-        });
+        })
       } else {
         // Add a new item to the collection
         const transactionDocRef = collection(
@@ -225,32 +225,32 @@ export const upsertTransactionService = async (newTransaction) => {
           "users",
           user.id,
           "Transactions"
-        );
+        )
         await addDoc(transactionDocRef, {
           ...transactionWithoutId,
           created_date: new Date(),
           created_by: user.id,
           last_updated_date: new Date(),
           last_updated_by: user.id,
-        });
+        })
       }
     }
   } catch (error) {
-    console.error("Error processing transaction: ", error);
+    console.error("Error processing transaction: ", error)
   }
-};
+}
 
 //delete
 export const deleteTransactionService = async (tran_id) => {
   try {
-    const user = JSON.parse(localStorage.getItem("userData") || "{}");
+    const user = useUserDataStore().getUserProfile()
     if (user) {
-      const tranRefDoc = doc(db, "users", user.id, "Transactions", tran_id);
-      await deleteDoc(tranRefDoc);
-      return { success: true, transactions: null };
+      const tranRefDoc = doc(db, "users", user.id, "Transactions", tran_id)
+      await deleteDoc(tranRefDoc)
+      return { success: true, transactions: null }
     }
   } catch (error) {
-    console.error("Error deleting transaction: ", error);
-    return { success: false, transactions: null };
+    console.error("Error deleting transaction: ", error)
+    return { success: false, transactions: null }
   }
-};
+}

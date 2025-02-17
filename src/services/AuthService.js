@@ -8,10 +8,17 @@ import {
 } from "firebase/auth"
 import { getFirestore, doc, setDoc } from 'firebase/firestore'
 import { getUserInfoService, createUserService} from '@/services/UserService'
+import { useUserDataStore } from '@/stores/userDataStore'
 
 const auth = getAuth()
 const provider = new GoogleAuthProvider()
-
+const userDataStore = useUserDataStore()
+const userAbilities = [
+  {
+    action: "manage",
+    subject: "all",
+  },
+]
 //register
 export const firebaseCreateUserWithEmailAndPassword = async (
   username,
@@ -29,16 +36,16 @@ export const firebaseCreateUserWithEmailAndPassword = async (
       password: password,
       email: email,
       role: "admin",
-      abilities: [
-        {
-          action: "manage",
-          subject: "all",
-        },
-      ],
+      // abilities: [
+      //   {
+      //     action: "manage",
+      //     subject: "all",
+      //   },
+      // ],
     };
 
-    localStorage.setItem("userAbilities", JSON.stringify(user.abilities));
-    localStorage.setItem("userData", JSON.stringify(user));
+    localStorage.setItem("userAbilities", JSON.stringify(userAbilities));
+    userDataStore.updateUserProfile(user)
 
     return { success: true, user: user };
   } catch (error) {
@@ -59,12 +66,12 @@ export const signInWithGoogle = async () => {
       email: r.user.email,
       avatar: 'avatar-1.png',
       role: "admin",
-      abilities: [
-        {
-          action: "manage",
-          subject: "all",
-        },
-      ],
+      // abilities: [
+      //   {
+      //     action: "manage",
+      //     subject: "all",
+      //   },
+      // ],
     };
 
     //existing user?
@@ -74,8 +81,8 @@ export const signInWithGoogle = async () => {
       user.avatar = response.user.avatar ?? 'avatar-3.png'
     }
 
-    localStorage.setItem("userAbilities", JSON.stringify(user.abilities));
-    localStorage.setItem("userData", JSON.stringify(user));
+    localStorage.setItem("userAbilities", JSON.stringify(userAbilities));
+    userDataStore.updateUserProfile(user)
 
     return { success: true, user: user };
   } catch (error) {
@@ -97,16 +104,17 @@ export const firebaseLogin = async (email, password) => {
         email: response.user.email,
         avatar: response.user.avatar ?? 'avatar-3.png',
         role: "admin",
-        abilities: [
-          {
-            action: "manage",
-            subject: "all",
-          },
-        ],
+        // abilities: [
+        //   {
+        //     action: "manage",
+        //     subject: "all",
+        //   },
+        // ],
       }
 
-      localStorage.setItem("userAbilities", JSON.stringify(user.abilities))
-      localStorage.setItem("userData", JSON.stringify(user))
+      localStorage.setItem("userAbilities", JSON.stringify(userAbilities))
+      userDataStore.updateUserProfile(user)
+
       return { success: true, user: user}
     }
     return { success: false, user: null };

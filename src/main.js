@@ -30,6 +30,8 @@ import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 import { db } from './firebase'; 
 import './styles/global.css';
+import { PerfectScrollbarPlugin } from 'vue3-perfect-scrollbar';
+import piniaPersist from 'pinia-plugin-persistedstate';
 
 loadFonts()
 
@@ -37,12 +39,17 @@ loadFonts()
 // Create vue app
 const app = createApp(App)
 
-
 // Use plugins
+const pinia = createPinia();
+pinia.use(piniaPersist);
+
+app.use(pinia)
 app.use(vuetify)
-app.use(createPinia())
 app.use(router)
 app.use(layoutsPlugin)
+// app.use(PerfectScrollbarPlugin, {
+//   componentName: 'Scrollbar'
+// })
 
 // Mount vue app
 app.mount('#app')

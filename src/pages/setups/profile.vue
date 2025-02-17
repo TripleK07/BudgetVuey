@@ -1,6 +1,8 @@
 <script setup>
 import { onBeforeMount } from 'vue';
 import { updateUserService } from '@/services/UserService'
+import { useUserDataStore } from '@/stores/userDataStore'
+import { alphaDashValidator } from '@validators'
 
 const userData = ref()
 const refForm = ref()
@@ -9,9 +11,10 @@ const respMessage = ref({
     color: 'red',
     msg: null
 })
+const userDataStore = useUserDataStore()
 
 onBeforeMount(() => {
-    userData.value = JSON.parse(localStorage.getItem("userData") || "{}")
+    userData.value = userDataStore.getUserProfile()
 })
 
 const editAvatar = () => {
@@ -68,7 +71,8 @@ const onSubmit = () => {
                         </div>
                     </VCol>
                     <VCol cols="12">
-                        <AppTextField v-model="userData.username" placeholder="Enter username" autofocus />
+                        <AppTextField v-model="userData.username" placeholder="Enter username"
+                            :rules="[alphaDashValidator]" autofocus />
                     </VCol>
                     <VCol cols="12">
                         <VTextField v-model="userData.email" label="Email" disabled />
@@ -90,7 +94,8 @@ const onSubmit = () => {
                     </VBtn> -->
                 </div>
             </VForm>
-            <AvatarsDialog v-if="isVisibleEditDialog" v-model:isDialogVisible="isVisibleEditDialog" @update:avatar="onAvatarChoosen"/>
+            <AvatarsDialog v-if="isVisibleEditDialog" v-model:isDialogVisible="isVisibleEditDialog"
+                @update:avatar="onAvatarChoosen" />
         </VCardTitle>
     </VCard>
 </template>

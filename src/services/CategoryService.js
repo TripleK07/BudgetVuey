@@ -1,10 +1,11 @@
 import { db } from "@/firebase"
 import { doc, query, collection, getDocs, updateDoc, addDoc, deleteDoc, orderBy } from "firebase/firestore"
+import { useUserDataStore } from "@/stores/userDataStore"
 
 // 👉 Fetching Categories
 export const getAllCategoriesService = async () => {
     try {
-      const user = JSON.parse(localStorage.getItem("userData") || "{}")
+      const user = useUserDataStore().getUserProfile()
       if (user.id) {
         const userDocRef = doc(db, "users", user.id)
         const categoriesCollectionRef = collection(userDocRef, "Categories")
@@ -27,7 +28,7 @@ export const getAllCategoriesService = async () => {
 //delete to firebase
 export const deleteCategoryService = async (category_id) => {
     try {
-      const user = JSON.parse(localStorage.getItem("userData") || "{}")
+      const user = useUserDataStore().getUserProfile()
       if(user){
         const categoryDocRef = doc(db, "users", user.id, "Categories", category_id)
         await deleteDoc(categoryDocRef)
@@ -42,7 +43,7 @@ export const deleteCategoryService = async (category_id) => {
 //upsert to firebase
 export const upsertCategoryService = async (newCategory) => {
     try {
-        const user = JSON.parse(localStorage.getItem("userData") || "{}")
+        const user = useUserDataStore().getUserProfile()
         if(user){
           if(newCategory.id){
             // Update category

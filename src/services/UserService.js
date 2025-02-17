@@ -6,6 +6,7 @@ import {
   updateDoc,
   addDoc,
 } from "firebase/firestore"
+import { useUserDataStore } from "@/stores/userDataStore"
 
 // 👉 Fetching could be before login
 export const getUserInfoService = async (user_id) => {
@@ -44,7 +45,7 @@ export const createUserService = async (user, username) => {
 //update to firebase
 export const updateUserService = async (newUserInfo) => {
   try {
-    const user = JSON.parse(localStorage.getItem("userData") || "{}")
+    const user = useUserDataStore().getUserProfile()
     if (user) {
       const userRef = doc(db, 'users', user.id)
       await updateDoc(userRef, {
@@ -54,8 +55,8 @@ export const updateUserService = async (newUserInfo) => {
 
       user.username = newUserInfo.username
       user.avatar = newUserInfo.avatar
-
-      localStorage.setItem("userData", JSON.stringify(user))
+      
+      useUserDataStore().updateUserProfile(user)
       return { success: true, user: user }
     }
   } catch (error) {

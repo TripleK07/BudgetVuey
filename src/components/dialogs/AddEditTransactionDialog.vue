@@ -74,8 +74,6 @@ const onSubmit = () => {
         category_type: selectedCategory.type,
         remark: transaction.value.remark,
       }
-
-      console.log(response)
       emit('update:transaction', response)
       emit('update:isDialogVisible', false)
       refPermissionForm.value?.reset()

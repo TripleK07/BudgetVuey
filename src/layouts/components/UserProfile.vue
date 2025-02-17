@@ -3,10 +3,12 @@ import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
 import { initialAbility } from '@/plugins/casl/ability'
 import { useAppAbility } from '@/plugins/casl/useAppAbility'
 import { firebaseSignOut } from '@/services/AuthService'
+import { useUserDataStore } from "@/stores/userDataStore"
 
 const router = useRouter()
 //const ability = useAppAbility()
-const userData = JSON.parse(localStorage.getItem('userData') || 'null')
+const userDataStore = useUserDataStore()
+const userData = userDataStore.getUserProfile()
 
 const logout = async () => {
   await firebaseSignOut().then(() => {

@@ -1,10 +1,11 @@
 import { db } from "@/firebase"
 import { doc, query, collection, getDocs, updateDoc, addDoc, deleteDoc, orderBy } from "firebase/firestore"
+import { useUserDataStore } from "@/stores/userDataStore"
 
 // 👉 Fetching PaymentType
 export const getAllPaymentTypesService = async () => {
     try {
-      const user = JSON.parse(localStorage.getItem("userData") || "{}")
+      const user = useUserDataStore().getUserProfile()
       if (user.id) {
         const userDocRef = doc(db, "users", user.id)
         const PaymentTypeCollectionRef = collection(userDocRef, "PaymentTypes")
@@ -27,7 +28,7 @@ export const getAllPaymentTypesService = async () => {
 //delete to firebase
 export const deletePaymentTypeService = async (PaymentType_id) => {
     try {
-      const user = JSON.parse(localStorage.getItem("userData") || "{}")
+      const user = useUserDataStore().getUserProfile()
       if(user){
         const PaymentTypeDocRef = doc(db, "users", user.id, "PaymentTypes", PaymentType_id)
         await deleteDoc(PaymentTypeDocRef)
@@ -42,7 +43,7 @@ export const deletePaymentTypeService = async (PaymentType_id) => {
 //upsert to firebase
 export const upsertPaymentTypeService = async (newPaymentType) => {
     try {
-        const user = JSON.parse(localStorage.getItem("userData") || "{}")
+        const user = useUserDataStore().getUserProfile()
         if(user){
           if(newPaymentType.id){
             // Update PaymentType

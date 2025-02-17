@@ -29,8 +29,6 @@ onBeforeMount(async () => {
                 data.value.monthlyBudgets.push(0)
         }
     }
-    console.log(data.value.monthlyExpenses)
-    console.log(data.value.monthlyBudgets)
     loadFinish.value = true
 })
 
