@@ -3,6 +3,7 @@ import {
   getTransactionsByDateRange,
   upsertTransactionService,
 } from "@/services/TransactionService"
+import { getStartAndEndOfMonth } from '@/helper/utils'
 import { formattedMoney } from "@/helper/format.js"
 
 const props = defineProps({
@@ -85,7 +86,9 @@ const deleteTransaction = () => {
 }
 
 const loadData = async () => {
-  var response = await getTransactionsByDateRange(new Date(props.date), new Date(props.date))
+  var fromTo = getStartAndEndOfMonth(new Date(props.date))
+  var response = await getTransactionsByDateRange(fromTo.from, fromTo.to)
+  //var response = await getTransactionsByDateRange(new Date(props.date), new Date(props.date))
   if (response.success) {
     transactions.value = response.transactions.map((t) => {
       const isExpense = t.category_type.toLowerCase() === "expense";

@@ -1,6 +1,6 @@
 <script setup>
 import transactionList from '@/views/transactions/TransactionList.vue'
-import RotatableDay from '@/views/datepickers/RotatableDay.vue'
+import RotatableMonth from '@/views/datepickers/RotatableMonth.vue'
 import IncomeExpenseNetCard from '@/views/transactions/IncomeExpenseNetCard.vue'
 
 const refreshKey = ref(0);
@@ -18,7 +18,7 @@ const updateDate = (newDate) => {
 <template>
   <VRow>
     <VCol cols="12">
-      <RotatableDay @update:day="updateDate" />
+      <RotatableMonth @update:month="updateDate" />
     </VCol>
     <VCol cols="12">
       <IncomeExpenseNetCard :refreshKey="refreshKey" :date="date"/>
