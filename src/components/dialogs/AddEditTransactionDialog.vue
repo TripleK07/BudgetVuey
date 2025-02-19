@@ -4,7 +4,7 @@ import { requiredValidator, positiveValueValidator } from '@validators'
 import { getAllCategoriesService } from '@/services/CategoryService'
 import { getAllPaymentTypesService } from '@/services/PaymentTypeService'
 import { deleteTransactionService, getTotalAmtByCategory } from '@/services/TransactionService'
-import { formattedDate } from '@/helper/format.js'
+import { formattedMoney } from '@/helper/format.js'
 import { getStartAndEndOfMonth } from '@/helper/utils.js'
 
 const refPermissionForm = ref()
@@ -133,12 +133,12 @@ watch(
         }
         else if(limitToSpend.value > 0)
         {
-          RmainingMessage.value.msg = 'Remain $' + Math.abs(limitToSpend.value)
+          RmainingMessage.value.msg = 'Remain $' + formattedMoney(Math.abs(limitToSpend.value))
           RmainingMessage.value.icon = 'tabler-circle-check-filled'
           RmainingMessage.value.color = 'green'
         }
         else{
-          RmainingMessage.value.msg = 'Overspent $' + Math.abs(limitToSpend.value) 
+          RmainingMessage.value.msg = 'Overspent $' + formattedMoney(Math.abs(limitToSpend.value))
           RmainingMessage.value.icon = 'tabler-alert-circle-filled'
           RmainingMessage.value.color = 'red'
         }

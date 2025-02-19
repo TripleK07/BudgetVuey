@@ -4,7 +4,7 @@ import {
   upsertTransactionService,
 } from "@/services/TransactionService"
 import { getStartAndEndOfMonth } from '@/helper/utils'
-import { thousandSeparator } from '@/helper/format'
+import { formattedMoney } from '@/helper/format'
 
 const props = defineProps({
   date: {
@@ -93,7 +93,7 @@ const loadData = async () => {
     const transactions = response.transactions.map((t) => {
       const isExpense = t.category_type.toLowerCase() === "expense"
       // Format the amount with a thousands separator
-      const formattedAmount = thousandSeparator(t.amount)
+      const formattedAmount = formattedMoney(t.amount)
 
       return {
         id: t.id,
@@ -154,7 +154,7 @@ const expandAllPanels = () => {
           <div class="d-flex justify-between w-100">
             <span>{{ date }}</span>
             <span class="ml-auto mr-3" :class="`${group.total > 0 ? 'text-success' : 'text-error'} me-2`">
-              {{ thousandSeparator(group.total) }}
+              {{ formattedMoney(group.total) }}
             </span>
           </div>
         </VExpansionPanelTitle>

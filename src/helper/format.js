@@ -36,7 +36,3 @@ export const formattedMoney = (pAmt) => {
     maximumFractionDigits: 2   // Limits to two decimal places)
   }).format(pAmt);
 }
-
-export const thousandSeparator = (pAmt) => {
-  return new Intl.NumberFormat("en-US").format(pAmt)
-}

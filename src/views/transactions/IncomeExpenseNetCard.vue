@@ -41,18 +41,18 @@ const updateTotals = computed(() => {
     // Update totals ref with computed values
     totals.value = [
         {
-            title: "Income",
+            title: "Incomes",
             amount: incomeTotal,
             color: "success",
             icon: "tabler-trending-up",
         },
         {
-            title: "Expense",
+            title: "Expenses",
             amount: expenseTotal,
             color: "error",
             icon: "tabler-trending-down",
         },
-        { title: "Net", amount: netTotal, color: "primary", icon: "tabler-coin" },
+        { title: "Earnings", amount: netTotal, color: "primary", icon: "tabler-coin" },
     ];
 });
 
@@ -114,7 +114,7 @@ const loadData = async () => {
         <div class="pl-4 pr-4">
             <VRow>
                 <VCol v-for="total in totals" :key="total.type" cols="4">
-                    <div class="d-flex align-center">
+                    <div class="d-flex justify-between align-center">
                         <VAvatar rounded size="26" :color="total.color" variant="tonal" class="me-2">
                             <VIcon size="15" :icon="total.icon" />
                         </VAvatar>

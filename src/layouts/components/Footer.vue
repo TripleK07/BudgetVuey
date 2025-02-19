@@ -19,7 +19,7 @@
       >Khant Ko Ko</a>
     </span> -->
     <span class="d-flex align-center">
-      V1.0.0
+      V1.0.1
       &copy;
       {{ new Date().getFullYear() }}
       Powered By <a

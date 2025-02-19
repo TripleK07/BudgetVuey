@@ -58,12 +58,12 @@
   
   <style scoped>
   .custom-chip {
-    font-size: .9rem;
+    font-size: .8rem;
     padding: 13px 13px;
   }
 
   .current-date{
-    font-size: 1rem;
+    font-size: .9rem;
     color: var(--initial-loader-color);
   }
 
