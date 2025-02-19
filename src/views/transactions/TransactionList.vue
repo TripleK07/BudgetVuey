@@ -4,7 +4,7 @@ import {
   upsertTransactionService,
 } from "@/services/TransactionService"
 import { getStartAndEndOfMonth } from '@/helper/utils'
-import { formattedMoney } from "@/helper/format.js"
+import { thousandSeparator } from '@/helper/format'
 
 const props = defineProps({
   date: {
@@ -26,21 +26,21 @@ const moreList = [
     title: "View All",
     value: "View All",
   },
-];
+]
 
 const emit = defineEmits()
-const transactions = ref([])
 const transaction = ref()
+const groupedTransactions = ref()
 const isVisibleEditDialog = ref(false)
-const totals = ref()
+const expandedPanels = ref([])
 
 watch(() => props.date, () => {
   loadData()
-});
+})
 
 onBeforeMount(() => {
-  loadData();
-});
+  loadData()
+})
 
 const showTransactionDialog = (tran) => {
   if (tran) {
@@ -56,7 +56,7 @@ const showTransactionDialog = (tran) => {
       category_type: tran.category_type,
       mode: "Edit",
       remark: tran.remark,
-    };
+    }
   } else {
     transaction.value = {
       id: null,
@@ -70,19 +70,19 @@ const showTransactionDialog = (tran) => {
       category_type: "",
       mode: "Add New",
       remark: "",
-    };
+    }
   }
-  isVisibleEditDialog.value = true;
-};
+  isVisibleEditDialog.value = true
+}
 
 const updateTransaction = async (newTran) => {
-  await upsertTransactionService(newTran).then((r) => loadData());
-  emit('update:refresh',{});
-};
+  await upsertTransactionService(newTran).then((r) => loadData())
+  emit('update:refresh',{})
+}
 
 const deleteTransaction = () => {
   loadData()
-  emit('update:refresh',{});
+  emit('update:refresh',{})
 }
 
 const loadData = async () => {
@@ -90,10 +90,10 @@ const loadData = async () => {
   var response = await getTransactionsByDateRange(fromTo.from, fromTo.to)
   //var response = await getTransactionsByDateRange(new Date(props.date), new Date(props.date))
   if (response.success) {
-    transactions.value = response.transactions.map((t) => {
-      const isExpense = t.category_type.toLowerCase() === "expense";
+    const transactions = response.transactions.map((t) => {
+      const isExpense = t.category_type.toLowerCase() === "expense"
       // Format the amount with a thousands separator
-      const formattedAmount = new Intl.NumberFormat("en-US").format(t.amount);
+      const formattedAmount = thousandSeparator(t.amount)
 
       return {
         id: t.id,
@@ -111,54 +111,83 @@ const loadData = async () => {
         avatarColor: isExpense ? "error" : "success",
         amtString: (isExpense ? "-" : "") + formattedAmount,
         profit: !isExpense,
-      };
-    });
-  }
-};
+      }
+    })
+
+    groupedTransactions.value = transactions.reduce((previous, transaction) => {
+        // Get the date key in "YYYY-MM-DD" format
+        const dateKey = transaction.date.toISOString().split('T')[0]  // "YYYY-MM-DD"
+
+        // Format the dateKey to "Tue, DD MMM"
+        const date = new Date(dateKey)  // Convert to Date object
+        const formattedDateKey = `${date.toLocaleString('en-GB', { weekday: 'short' })}, ${date.getDate().toString().padStart(2, '0')} ${date.toLocaleString('en-GB', { month: 'short' })}`  // "Tue, DD MMM"
+
+        if (!previous[formattedDateKey]) {
+          previous[formattedDateKey] = {
+            transactions: [],
+            total: 0
+          }
+        }
+        previous[formattedDateKey].transactions.push(transaction)
+        
+        if(transaction.category_type === 'Expense')
+          previous[formattedDateKey].total -= transaction.amount
+        else
+          previous[formattedDateKey].total += transaction.amount
+
+        return previous
+      }, {})
+    }
+    expandAllPanels()
+}
+
+const expandAllPanels = () => {
+  //expandedPanels.value = Object.keys(groupedTransactions.value) 
+}
+
 </script>
 
 <template>
-  <VCard title="Transactions">
-    <template #append>
-      <div class="mt-n2 pt-2">
-        <v-btn icon="mdi-plus" size="28" @click="showTransactionDialog()"></v-btn>
-        <MoreBtn :menu-list="moreList" class="ml-2" />
-      </div>
-    </template>
+  <VExpansionPanels v-model="expandedPanels" v-if='groupedTransactions' multiple>
+      <VExpansionPanel v-for="(group, date) in groupedTransactions" :key="date" :value="date">
+        <VExpansionPanelTitle>
+          <div class="d-flex justify-between w-100">
+            <span>{{ date }}</span>
+            <span class="ml-auto mr-3" :class="`${group.total > 0 ? 'text-success' : 'text-error'} me-2`">
+              {{ thousandSeparator(group.total) }}
+            </span>
+          </div>
+        </VExpansionPanelTitle>
+        <VExpansionPanelText v-for="(transaction, index) in group.transactions" :key="transaction.description">
+          <VList class="card-list">
+            <VListItem @click="showTransactionDialog(transaction)">
+              <template #prepend>
+                <VAvatar size="35" :color="transaction.avatarColor" variant="tonal" rounded>
+                  <VIcon :icon="transaction.avatarIcon" />
+                </VAvatar>
+              </template>
 
-    <VCardText>
-      <VList class="card-list">
-        <template v-for="(transaction, index) in transactions" :key="transaction.description">
-          <VListItem @click="showTransactionDialog(transaction)">
-            <template #prepend>
-              <VAvatar size="35" :color="transaction.avatarColor" variant="tonal" rounded>
-                <VIcon :icon="transaction.avatarIcon" />
-              </VAvatar>
-            </template>
+              <VListItemTitle class="font-weight-medium">
+                {{ transaction.description }}
+              </VListItemTitle>
 
-            <VListItemTitle class="font-weight-medium">
-              {{ transaction.description }}
-            </VListItemTitle>
+              <v-chip-group>
+                  <v-chip> {{ transaction.category_description }} </v-chip>
+                  <v-chip> {{ transaction.payment_type_name }} </v-chip>
+              </v-chip-group>
 
-            <v-chip-group>
-                <v-chip> {{ transaction.category_description }} </v-chip>
-                <v-chip> {{ transaction.payment_type_name }} </v-chip>
-            </v-chip-group>
-
-            <template #append>
-              <div class="d-flex align-center">
-                <span :class="`${transaction.profit ? 'text-success' : 'text-error'
-                  } me-2`">{{ transaction.amtString }}</span>
-              </div>
-            </template>
-          </VListItem>
-          <VDivider v-if="index < transactions.length - 1" style="border-style: dashed; margin: 10px 0px;" />
-        </template>
-      </VList>
-
-      <div v-if="transactions.length < 1" class="no-expense-message">No transactions for this day.</div>
-    </VCardText>
-</VCard>
+              <template #append>
+                <div class="d-flex align-center">
+                  <span :class="`${transaction.profit ? 'text-success' : 'text-error'
+                    } me-2`">{{ transaction.amtString }}</span>
+                </div>
+              </template>
+              <!-- <VDivider v-if="index < trans.length - 1" style="border-style: dashed margin: 5px 0px" /> -->
+            </VListItem>
+          </VList>
+          </VExpansionPanelText>
+      </VExpansionPanel>
+  </VExpansionPanels>
 
   <AddEditTransactionDialog v-if="isVisibleEditDialog" v-model:isDialogVisible="isVisibleEditDialog"
     :transaction="transaction" @update:transaction="updateTransaction" @delete:transaction="deleteTransaction" />

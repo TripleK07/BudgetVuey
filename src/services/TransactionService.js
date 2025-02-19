@@ -13,46 +13,27 @@ import {
 } from "firebase/firestore"
 import { useUserDataStore } from "@/stores/userDataStore"
 
-//fetch all
-export const getAllTransactionService = async () => {
-  try {
-    const user = useUserDataStore().getUserProfile()
-    if (user) {
-      const userDocRef = doc(db, "users", user.id)
-      const transactionCollectionRef = collection(userDocRef, "Transactions")
-      const transactionSnapshot = await getDocs(transactionCollectionRef)
-
-      var transactions = transactionSnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      }))
-      return { success: true, transactions: transactions }
-    }
-    return { success: false, transactions: null }
-  } catch (error) {
-    console.log("Error fetching transactions", error)
-  }
-}
-
 export const getTransactionsByDateRange = async (from, to) => {
   try {
     const user = useUserDataStore().getUserProfile()
     if (user) {
-      const userDocRef = doc(db, "users", user.id)
-      const transactionCollectionRef = collection(userDocRef, "Transactions")
-      const transactionSnapshot = await getDocs(transactionCollectionRef)
+      const startTimestamp = Timestamp.fromDate(from)
+      const endTimestamp = Timestamp.fromDate(to)
 
+      // Firestore query to filter by date range
+      const transactionsQuery = query(
+        collection(db, 'users', user.id, 'Transactions'),
+        where('date', '>=', startTimestamp),
+        where('date', '<=', endTimestamp),
+        orderBy('date')
+      )
+
+      const transactionSnapshot = await getDocs(transactionsQuery)
       var transactions = transactionSnapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
       }))
-
-      var filtredTrans = transactions.filter((tran) => {
-        const tempDate = tran.date.toDate()
-        return tempDate >= from.setHours(0, 0, 0, 0) && tempDate <= to.setHours(23, 59, 59, 999)
-      })
-
-      return { success: true, transactions: filtredTrans }
+      return { success: true, transactions: transactions}
     }
     return { success: false, transactions: null }
   } catch (error) {
