@@ -1,3 +1,5 @@
+import { useUserDataStore } from "@/stores/userDataStore";
+
 export const formattedDate = (pdate) => {
   const date = new Date(pdate);
   return date.toLocaleDateString('en-US', {
@@ -31,8 +33,11 @@ export const formattedDateDDMMM = (pdate) => {
 }
 
 export const formattedMoney = (pAmt) => {
+  const userDataStore = useUserDataStore();
+  const preferences = userDataStore.getPreferences()
+
   return Intl.NumberFormat('en-US',{
-    minimumFractionDigits: 2,  // Ensures at least two decimal places
-    maximumFractionDigits: 2   // Limits to two decimal places)
+    minimumFractionDigits: preferences.fractionDigit,  // Ensures at least two decimal places
+    maximumFractionDigits: preferences.fractionDigit,   // Limits to two decimal places)
   }).format(pAmt);
 }

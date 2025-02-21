@@ -7,6 +7,9 @@ export const useUserDataStore = defineStore('userData', {
             username: null,
             email: null,
             avatar: null,
+        },
+        preferences:{
+            fractionDigit : 2
         }
     }),
     actions:{
@@ -15,7 +18,10 @@ export const useUserDataStore = defineStore('userData', {
         },
         updateUserProfile(user){
             this.user = user
-        }
+        },
+        getPreferences(){
+            return this.preferences ?? 2
+        },
     },
     persist: true,
 })

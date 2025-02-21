@@ -148,7 +148,7 @@ const expandAllPanels = () => {
 </script>
 
 <template>
-  <VExpansionPanels v-model="expandedPanels" v-if='groupedTransactions' multiple>
+  <VExpansionPanels id='trans-list-expand-panel' v-model="expandedPanels" v-if='groupedTransactions' multiple>
       <VExpansionPanel v-for="(group, date) in groupedTransactions" :key="date" :value="date">
         <VExpansionPanelTitle>
           <div class="d-flex justify-between w-100">
@@ -182,8 +182,8 @@ const expandAllPanels = () => {
                     } me-2`">{{ transaction.amtString }}</span>
                 </div>
               </template>
-              <!-- <VDivider v-if="index < trans.length - 1" style="border-style: dashed margin: 5px 0px" /> -->
             </VListItem>
+            <VDivider v-if="index < group.transactions.length - 1" style="border-style: dashed; margin-top: 5px;" />        
           </VList>
           </VExpansionPanelText>
       </VExpansionPanel>

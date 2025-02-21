@@ -1,9 +1,9 @@
 <script setup>
 import transactionList from '@/views/transactions/TransactionList.vue'
 import RotatableMonth from '@/views/datepickers/RotatableMonth.vue'
+import AdvancedDatePicker from '@/views/datepickers/AdvancedDatePicker.vue'
 import IncomeExpenseNetCard from '@/views/transactions/IncomeExpenseNetCard.vue'
 import {  upsertTransactionService } from "@/services/TransactionService"
-
 const refreshKey = ref(0) //to reload chart
 const date = ref(new Date())
 const transaction = ref()
@@ -44,10 +44,17 @@ const newTransaction = async (newTran) => {
   <VRow>
     <VCol cols="12">
       <div class="d-flex justify-between align-center">
-        <RotatableMonth @update:month="filterDateChange" class="flex-grow-1 text-center"/>
+        <AdvancedDatePicker @update:month="filterDateChange" class="flex-grow-1 text-center"/>
         <v-btn icon="mdi-plus" size="28" @click="showTransactionDialog()"></v-btn>
       </div>
     </VCol>
+
+    <!-- <VCol cols="12">
+      <div class="d-flex justify-between align-center">
+        <RotatableMonth @update:month="filterDateChange" class="flex-grow-1 text-center"/>
+        <v-btn icon="mdi-plus" size="28" @click="showTransactionDialog()"></v-btn>
+      </div>
+    </VCol> -->
 
     <VCol cols="12">
       <IncomeExpenseNetCard :refreshKey="refreshKey" :date="date"/>
