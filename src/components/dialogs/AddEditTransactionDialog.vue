@@ -6,6 +6,7 @@ import { getAllPaymentTypesService } from '@/services/PaymentTypeService'
 import { deleteTransactionService, getTotalAmtByCategory } from '@/services/TransactionService'
 import { formattedMoney } from '@/helper/format.js'
 import { getStartAndEndOfMonth } from '@/helper/utils.js'
+import { defineEmits } from 'vue';
 
 const refPermissionForm = ref()
 const categories = ref()
@@ -95,6 +96,7 @@ const onReset = () => {
 }
 
 const emit = defineEmits([
+  'delete:transaction',
   'update:isDialogVisible',
   'update:transaction',
 ])

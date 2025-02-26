@@ -3,15 +3,11 @@ import {
   getTransactionsByDateRange,
   upsertTransactionService,
 } from "@/services/TransactionService"
-import { getStartAndEndOfMonth } from '@/helper/utils'
 import { formattedMoney } from '@/helper/format'
+import { useTransactionDataStore } from '@/stores/transactionDataStore'
 
-const props = defineProps({
-  date: {
-    type: Date,
-    default: new Date(),
-  }
-})
+const transactionStore = useTransactionDataStore()
+const { filter }  = storeToRefs(transactionStore)
 
 const moreList = [
   {
@@ -34,9 +30,10 @@ const groupedTransactions = ref()
 const isVisibleEditDialog = ref(false)
 const expandedPanels = ref([])
 
-watch(() => props.date, () => {
-  loadData()
-})
+watch(filter, () => {
+    loadData()
+}, { deep:true }); 
+
 
 onBeforeMount(() => {
   loadData()
@@ -86,9 +83,7 @@ const deleteTransaction = () => {
 }
 
 const loadData = async () => {
-  var fromTo = getStartAndEndOfMonth(new Date(props.date))
-  var response = await getTransactionsByDateRange(fromTo.from, fromTo.to)
-  //var response = await getTransactionsByDateRange(new Date(props.date), new Date(props.date))
+  var response = await getTransactionsByDateRange(new Date(filter.value.from), new Date(filter.value.to))
   if (response.success) {
     const transactions = response.transactions.map((t) => {
       const isExpense = t.category_type.toLowerCase() === "expense"

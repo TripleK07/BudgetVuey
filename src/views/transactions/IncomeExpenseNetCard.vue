@@ -1,22 +1,13 @@
 <script setup>
 import { getTransactionsByDateRange } from "@/services/TransactionService"
-import { getStartAndEndOfMonth } from '@/helper/utils.js'
 import { formattedMoney, formattedDateMMMYYYY } from "@/helper/format.js"
+import { useTransactionDataStore } from '@/stores/transactionDataStore'
 
-const emit = defineEmits()
+const transactionStore = useTransactionDataStore()
+const { filter }  = storeToRefs(transactionStore)
+
 const totals = ref()
 const transactions = ref([])
-
-const props = defineProps({
-    refreshKey: {
-        type: Number,
-        default: 0,
-    },
-    date: {
-        type: Date,
-        default: new Date(),
-    }
-})
 
 // Computed values for income, expense, and net total
 const updateTotals = computed(() => {
@@ -56,13 +47,10 @@ const updateTotals = computed(() => {
     ];
 });
 
-watch(() => props.refreshKey, () => {
-  loadData()
-});
 
-watch(() => props.date, () => {
+watch(filter, () => {
     loadData()
-});
+}, { deep:true }); 
 
 watch(
     transactions,
@@ -77,9 +65,7 @@ onBeforeMount(() => {
 });
 
 const loadData = async () => {
-    var selectedMonth = getStartAndEndOfMonth(new Date(props.date))
-
-    var response = await getTransactionsByDateRange(selectedMonth.from, selectedMonth.to)
+    var response = await getTransactionsByDateRange(new Date(filter.value.from), new Date(filter.value.to))
     if (response.success) {
         transactions.value = response.transactions.map((t) => {
             const isExpense = t.category_type.toLowerCase() === "expense";
@@ -110,7 +96,7 @@ const loadData = async () => {
 </script>
 
 <template>
-    <VCard :title="formattedDateMMMYYYY(props.date)" :subtitle="'Total transactions : ' + (transactions?.length ?? 0)">
+    <VCard :title="'Total transactions : ' + (transactions?.length ?? 0)">
         <div class="pl-4 pr-4">
             <VRow>
                 <VCol v-for="total in totals" :key="total.type" cols="4">
