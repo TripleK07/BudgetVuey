@@ -1,0 +1,20 @@
+{
+    "hosting": {
+      "headers": [
+        {
+          "source": "/**",
+          "headers": [
+            {
+              "key": "Cross-Origin-Opener-Policy",
+              "value": "same-origin"  // Consider removing or changing this if it's strict
+            },
+            {
+              "key": "Cross-Origin-Embedder-Policy",
+              "value": "require-corp"  // Adjust accordingly
+            }
+          ]
+        }
+      ]
+    }
+  }
+  
