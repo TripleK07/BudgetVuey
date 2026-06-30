@@ -10,36 +10,108 @@ import { useUserDataStore } from '@/stores/userDataStore'
 const userStore = useUserDataStore()
 const transactionStore = useTransactionDataStore()
 const { filter }  = storeToRefs(transactionStore)
-
-const moreList = [
-  {
-    title: "Refresh",
-    value: "refresh",
-  },
-  {
-    title: "Download",
-    value: "Download",
-  },
-  {
-    title: "View All",
-    value: "View All",
-  },
-]
-
-const emit = defineEmits()
+const emit = defineEmits(['update:refresh', 'update:transactions'])
 const transaction = ref()
 const groupedTransactions = ref()
 const isVisibleEditDialog = ref(false)
 const expandedPanels = ref([])
-
-watch([()=> filter, ()=> userStore], () => {
-    loadData()
-}, { deep:true }); 
-
-
-onBeforeMount(() => {
-  loadData()
+const allTransactions = ref([])
+const lastVisible = ref(null)
+const hasMore = ref(false)
+const isLoading = ref(false)
+const isLoadingMore = ref(false)
+const errorMessage = ref("")
+const snackbar = ref({
+  visible: false,
+  color: "red",
+  msg: "",
 })
+const PAGE_SIZE = 50
+
+const mapTransaction = (t) => {
+  const isExpense = t.category_type.toLowerCase() === "expense"
+  const formattedAmount = formattedMoney(t.amount)
+
+  return {
+    id: t.id,
+    description: t.description,
+    date: new Date(t.date.seconds * 1000),
+    amount: Number(t.amount),
+    payment_type_id: t.payment_type_id,
+    payment_type_name: t.payment_type_name,
+    category_id: t.category_id,
+    category_description: t.category_description,
+    category_type: t.category_type,
+    remark: t.remark,
+    avatarIcon: isExpense ? "tabler-trending-down" : "tabler-trending-up",
+    avatarColor: isExpense ? "error" : "success",
+    amtString: (isExpense ? "-" : "") + formattedAmount,
+    profit: !isExpense,
+  }
+}
+
+const regroupTransactions = () => {
+  groupedTransactions.value = allTransactions.value.reduce((previous, currentTransaction) => {
+    const dateKey = currentTransaction.date.toLocaleDateString("en-US")
+    const date = new Date(dateKey)
+    const formattedDateKey = `${date.toLocaleString("en-US", { weekday: "short" })}, ${date.getDate().toString().padStart(2, "0")} ${date.toLocaleString("en-US", { month: "short" })}`
+
+    if (!previous[formattedDateKey]) {
+      previous[formattedDateKey] = {
+        transactions: [],
+        total: 0,
+      }
+    }
+    previous[formattedDateKey].transactions.push(currentTransaction)
+    previous[formattedDateKey].total += currentTransaction.category_type === "Expense" ? -currentTransaction.amount : currentTransaction.amount
+
+    return previous
+  }, {})
+  emit("update:transactions", allTransactions.value)
+}
+
+const loadData = async (reset = false) => {
+  if (reset) {
+    isLoading.value = true
+    errorMessage.value = ""
+    allTransactions.value = []
+    lastVisible.value = null
+  } else {
+    if (!hasMore.value || isLoadingMore.value) {
+      return
+    }
+    isLoadingMore.value = true
+  }
+
+  const response = await getTransactionsByDateRange(
+    new Date(filter.value.from),
+    new Date(filter.value.to),
+    {
+      pageSize: PAGE_SIZE,
+      lastVisible: reset ? null : lastVisible.value,
+    }
+  )
+
+  if (response.success) {
+    const mappedTransactions = response.transactions.map(mapTransaction)
+    allTransactions.value = reset
+      ? mappedTransactions
+      : [...allTransactions.value, ...mappedTransactions]
+    lastVisible.value = response.lastVisible
+    hasMore.value = response.hasMore
+    regroupTransactions()
+  } else {
+    errorMessage.value = "Unable to load transactions. Please try again."
+    hasMore.value = false
+  }
+
+  isLoading.value = false
+  isLoadingMore.value = false
+}
+
+const loadMore = () => {
+  loadData(false)
+}
 
 const showTransactionDialog = (tran) => {
   if (tran) {
@@ -75,77 +147,54 @@ const showTransactionDialog = (tran) => {
 }
 
 const updateTransaction = async (newTran) => {
-  await upsertTransactionService(newTran).then((r) => loadData())
+  const response = await upsertTransactionService(newTran)
+  if (!response.success) {
+    snackbar.value = {
+      visible: true,
+      color: "red",
+      msg: response.message ?? "Unable to save transaction.",
+    }
+    return
+  }
+
+  loadData(true)
+  isVisibleEditDialog.value = false
   emit('update:refresh',{})
 }
 
 const deleteTransaction = () => {
-  loadData()
+  loadData(true)
   emit('update:refresh',{})
 }
 
-const loadData = async () => {
-  var response = await getTransactionsByDateRange(new Date(filter.value.from), new Date(filter.value.to))
-  if (response.success) {
-    const transactions = response.transactions.map((t) => {
-      const isExpense = t.category_type.toLowerCase() === "expense"
-      // Format the amount with a thousands separator
-      const formattedAmount = formattedMoney(t.amount)
-
-      return {
-        id: t.id,
-        description: t.description,
-        date: new Date(t.date.seconds * 1000),
-        amount: Number(t.amount),
-        payment_type_id: t.payment_type_id,
-        payment_type_name: t.payment_type_name,
-        category_id: t.category_id,
-        category_description: t.category_description,
-        category_type: t.category_type,
-        remark: t.remark,
-        //UI
-        avatarIcon: isExpense ? "tabler-trending-down" : "tabler-trending-up",
-        avatarColor: isExpense ? "error" : "success",
-        amtString: (isExpense ? "-" : "") + formattedAmount,
-        profit: !isExpense,
-      }
-    })
-
-    groupedTransactions.value = transactions.reduce((previous, transaction) => {
-        // Get the date key in "YYYY-MM-DD" format
-        const dateKey = transaction.date.toLocaleDateString('en-US')  // "YYYY-MM-DD"
-        
-        // Format the dateKey to "Tue, DD MMM"
-        const date = new Date(dateKey)  // Convert to Date object
-        const formattedDateKey = `${date.toLocaleString('en-US', { weekday: 'short' })}, ${date.getDate().toString().padStart(2, '0')} ${date.toLocaleString('en-US', { month: 'short' })}`  // "Tue, DD MMM"
-        
-        if (!previous[formattedDateKey]) {
-          previous[formattedDateKey] = {
-            transactions: [],
-            total: 0
-          }
-        }
-        previous[formattedDateKey].transactions.push(transaction)
-        
-        if(transaction.category_type === 'Expense')
-          previous[formattedDateKey].total -= transaction.amount
-        else
-          previous[formattedDateKey].total += transaction.amount
-
-        return previous
-      }, {})
-    }
-    expandAllPanels()
-}
-
-const expandAllPanels = () => {
-  //expandedPanels.value = Object.keys(groupedTransactions.value) 
-}
+watch([
+  () => filter.value.from,
+  () => filter.value.to,
+  () => userStore.ledger.id,
+], () => {
+  loadData(true)
+}, { immediate: true })
 
 </script>
 
 <template>
-  <VExpansionPanels id='trans-list-expand-panel' v-model="expandedPanels" v-if='groupedTransactions' multiple>
+  <VSnackbar v-model="snackbar.visible" location="top end" :color="snackbar.color">
+    {{ snackbar.msg }}
+  </VSnackbar>
+
+  <VAlert v-if="errorMessage" type="error" variant="tonal" class="mb-2">
+    {{ errorMessage }}
+  </VAlert>
+
+  <div v-if="isLoading" class="d-flex justify-center py-6">
+    <VProgressCircular indeterminate />
+  </div>
+
+  <div v-else-if="!allTransactions.length" class="text-medium-emphasis text-center py-6">
+    No transactions in this date range.
+  </div>
+
+  <VExpansionPanels id='trans-list-expand-panel' v-model="expandedPanels" v-if="Object.keys(groupedTransactions || {}).length" multiple>
       <VExpansionPanel v-for="(group, date) in groupedTransactions" :key="date" :value="date">
         <VExpansionPanelTitle>
           <div class="d-flex justify-between w-100">
@@ -185,6 +234,12 @@ const expandAllPanels = () => {
           </VExpansionPanelText>
       </VExpansionPanel>
   </VExpansionPanels>
+
+  <div v-if="hasMore && !isLoading" class="d-flex justify-center mt-4">
+    <VBtn variant="tonal" :loading="isLoadingMore" @click="loadMore">
+      Load more
+    </VBtn>
+  </div>
 
   <AddEditTransactionDialog v-if="isVisibleEditDialog" v-model:isDialogVisible="isVisibleEditDialog"
     :transaction="transaction" @update:transaction="updateTransaction" @delete:transaction="deleteTransaction" />
