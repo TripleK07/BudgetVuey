@@ -8,6 +8,12 @@ import { useTransactionDataStore } from '@/stores/transactionDataStore'
 const transactionStore = useTransactionDataStore()
 const transaction = ref()
 const isVisibleEditDialog = ref()
+const loadedTransactions = ref([])
+const isSnackbarTopEndVisible = ref(false)
+const respMessage = ref({
+  color: "green",
+  msg: "",
+})
 
 const showTransactionDialog = (tran) => {
   transaction.value = {
@@ -27,34 +33,58 @@ const showTransactionDialog = (tran) => {
 }
 
 const newTransaction = async (newTran) => {
-  await upsertTransactionService(newTran)
-  transactionStore.filter.to = new Date(new Date(transactionStore.filter.to).getTime() + 1)
+  const response = await upsertTransactionService(newTran)
+  if (response.success) {
+    isVisibleEditDialog.value = false
+    transactionStore.filter.to = new Date(new Date(transactionStore.filter.to).getTime() + 1)
+    return
+  }
+
+  respMessage.value = {
+    color: "red",
+    msg: response.message ?? "Unable to save transaction.",
+  }
+  isSnackbarTopEndVisible.value = true
 }
 
 const getLastestTrans = () => {
   transactionStore.filter.to = new Date(new Date(transactionStore.filter.to).getTime() + 1)
 }
 
+const onTransactionsUpdated = (transactions) => {
+  loadedTransactions.value = transactions
+}
+
 </script>
 
 <template>
-  <VRow>
-    <VCol cols="12">
-      <div class="d-flex justify-between align-center">
-        <AdvancedDatePicker class="flex-grow-1 text-center"/>
-        <v-btn icon="mdi-plus" size="28" @click="showTransactionDialog()"></v-btn>
-      </div>
-    </VCol>
+  <div>
+    <VSnackbar
+      v-model="isSnackbarTopEndVisible"
+      location="top end"
+      :color="respMessage.color"
+    >
+      {{ respMessage.msg }}
+    </VSnackbar>
 
-    <VCol cols="12">
-      <IncomeExpenseNetCard/>
-    </VCol>
-    
-    <VCol cols="12">
-      <TransactionList @update:refresh="getLastestTrans"/>
-    </VCol>
+    <VRow>
+      <VCol cols="12">
+        <div class="d-flex justify-between align-center">
+          <AdvancedDatePicker class="flex-grow-1 text-center"/>
+          <v-btn icon="mdi-plus" size="28" @click="showTransactionDialog()"></v-btn>
+        </div>
+      </VCol>
 
-    <AddEditTransactionDialog v-if="isVisibleEditDialog" v-model:isDialogVisible="isVisibleEditDialog"
-    :transaction="transaction" @update:transaction="newTransaction" />
-  </VRow>
+      <VCol cols="12">
+        <IncomeExpenseNetCard :total-transactions="loadedTransactions.length" />
+      </VCol>
+      
+      <VCol cols="12">
+        <TransactionList @update:refresh="getLastestTrans" @update:transactions="onTransactionsUpdated" />
+      </VCol>
+
+      <AddEditTransactionDialog v-if="isVisibleEditDialog" v-model:isDialogVisible="isVisibleEditDialog"
+      :transaction="transaction" @update:transaction="newTransaction" />
+    </VRow>
+  </div>
 </template>

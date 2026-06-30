@@ -68,15 +68,16 @@ npm install
 4. Configure Firebase:
 
 - Create a Firebase project
-- Copy your config into `src/firebaseConfig.js` (or `.env` file)
+- Add Firebase values to `.env` (see below)
+- Add the same values into `public/firebase-config.js` for background notifications (service worker scope)
 
 5. Run the development server:
 
 ```bash
-npm run serve
+npm run dev
 ```
 
-Open [http://localhost:8080](http://localhost:8080) to view it in the browser.
+Open [http://localhost:82](http://localhost:82) to view it in the browser.
 
 
 
@@ -84,14 +85,22 @@ Open [http://localhost:8080](http://localhost:8080) to view it in the browser.
 
 Create a `.env` file in the root directory and add:
 
+```bash
+cp .env.example .env
 ```
-VUE_APP_FIREBASE_API_KEY=your_api_key
-VUE_APP_FIREBASE_AUTH_DOMAIN=your_project_id.firebaseapp.com
-VUE_APP_FIREBASE_PROJECT_ID=your_project_id
-VUE_APP_FIREBASE_STORAGE_BUCKET=your_project_id.appspot.com
-VUE_APP_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-VUE_APP_FIREBASE_APP_ID=your_app_id
+
 ```
+VITE_FIREBASE_API_KEY=your_api_key
+VITE_FIREBASE_AUTH_DOMAIN=your_project_id.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=your_project_id
+VITE_FIREBASE_STORAGE_BUCKET=your_project_id.appspot.com
+VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
+VITE_FIREBASE_APP_ID=your_app_id
+VITE_FIREBASE_MEASUREMENT_ID=your_measurement_id
+VITE_FIREBASE_VAPID_KEY=your_web_push_certificate_key_pair
+```
+
+For FCM background notifications, also populate `public/firebase-config.js` with the same Firebase project values.
 
 
 
@@ -102,4 +111,3 @@ VUE_APP_FIREBASE_APP_ID=your_app_id
 - Recurring transactions and budgets  
 - Export to CSV / PDF  
 - Multi-currency support
-

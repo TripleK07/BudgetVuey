@@ -39,9 +39,19 @@ onAuthStateChanged(auth, async (user) => {
   if (user) {
     console.log('User Authenticated')
     try {
+      if (Notification.permission === "denied") {
+        console.log("Notification permission blocked; skipping FCM token retrieval.")
+        return
+      }
+
+      const vapidKey = import.meta.env.VITE_FIREBASE_VAPID_KEY
+      if (!vapidKey) {
+        console.warn("Missing VITE_FIREBASE_VAPID_KEY, skipping FCM token setup.")
+        return
+      }
+
       getToken(messaging, {
-        vapidKey:
-          "BG3E8sC7DshGsIe4lBVjHPHba4O0qahXw1EMwoFpeizeauOKrzJMGEjkfdJpcfqAd_dH-UlpbWCH058mu9yu-6M",
+        vapidKey,
       })
       .then(async (currentToken) => {
         if (currentToken) {
@@ -76,4 +86,3 @@ onMessage(messaging, (payload) => {
     notification.title,
     notificationOptions);
 });
-

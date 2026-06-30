@@ -13,6 +13,8 @@ const seriesTitle = ref([])
 const vuetifyTheme = useTheme()
 const totalAmt = ref(0)
 const expenseRationChartConfig = computed(() => getDonutChartConfig(vuetifyTheme.current.value))
+const isLoading = ref(false)
+const errorMessage = ref("")
 
 const props = defineProps({
   refreshKey: {
@@ -29,21 +31,9 @@ const props = defineProps({
   }
 })
 
-watch([() => props.refreshKey, () => props.date, () => props.mode], () => {
-  loadData();
-});
-
-watch(userStore.ledger, () => {
-  loadData()
-}, { deep: true });
-
-onMounted(() => {
-  loadData()
-})
-
-
-
 const loadData = async () => {
+  isLoading.value = true
+  errorMessage.value = ""
   var response
   if(props.mode.toLowerCase() === 'category'){
     response = await getTotalExpenseByCategoryForThisMonth(props.date)
@@ -65,8 +55,15 @@ const loadData = async () => {
       seriesTitle.value.push(key)
       totalAmt.value += roundedValue
     }
+  } else {
+    errorMessage.value = "Unable to load expense ratio."
   }
+  isLoading.value = false
 }
+
+watch([() => props.refreshKey, () => props.date, () => props.mode, () => userStore.ledger.id], () => {
+  loadData()
+}, { immediate: true })
 
 
 const colorVariables = themeColors => {
@@ -191,7 +188,11 @@ const getDonutChartConfig = themeColors => {
 </script>
 
 <template>
+  <div v-if="errorMessage" class="text-error text-caption py-3">{{ errorMessage }}</div>
+  <div v-if="isLoading" class="d-flex justify-center py-6">
+    <VProgressCircular indeterminate />
+  </div>
   <VueApexCharts v-if="series.length > 0" type="donut" height="400" :options="expenseRationChartConfig"
     :series="series" />
-  <div v-if="series.length < 1" class="no-expense-message">No transactions for this period.</div>
+  <div v-else-if="!isLoading" class="no-expense-message">No transactions for this period.</div>
 </template>
