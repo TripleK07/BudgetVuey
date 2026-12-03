@@ -67,7 +67,11 @@ const regroupTransactions = () => {
 
     return previous
   }, {})
-  emit("update:transactions", allTransactions.value)
+  emit("update:transactions", {
+    transactions: allTransactions.value,
+    hasMore: hasMore.value,
+    isLoaded: true,
+  })
 }
 
 const loadData = async (reset = false) => {
@@ -76,6 +80,11 @@ const loadData = async (reset = false) => {
     errorMessage.value = ""
     allTransactions.value = []
     lastVisible.value = null
+    emit("update:transactions", {
+      transactions: [],
+      hasMore: false,
+      isLoaded: false,
+    })
   } else {
     if (!hasMore.value || isLoadingMore.value) {
       return
@@ -159,18 +168,17 @@ const updateTransaction = async (newTran) => {
 
   loadData(true)
   isVisibleEditDialog.value = false
-  emit('update:refresh',{})
 }
 
 const deleteTransaction = () => {
   loadData(true)
-  emit('update:refresh',{})
 }
 
 watch([
   () => filter.value.from,
   () => filter.value.to,
   () => userStore.ledger.id,
+  () => transactionStore.refreshTrigger,
 ], () => {
   loadData(true)
 }, { immediate: true })

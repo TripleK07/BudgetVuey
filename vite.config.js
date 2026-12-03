@@ -20,21 +20,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',  // Automatically updates the service worker
       workbox: {
-        // Configuration options for Workbox
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5 MiB
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts',
-              expiration: {
-                maxEntries: 30,
-                maxAgeSeconds: 24 * 60 * 60, // 1 day
-              },
-            },
-          },
-        ],
+        // Keep PWA installable without storing offline caches; require server connection
+        globPatterns: [],
+        cleanupOutdatedCaches: true,
+        navigateFallback: null,
       },
       manifest: {
         name: 'Budget Vuey',

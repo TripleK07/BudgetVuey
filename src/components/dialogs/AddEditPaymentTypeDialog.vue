@@ -12,6 +12,7 @@ const props = defineProps({
     default: () => ({
       id: null,
       name: null,
+      is_default: false,
       mode: 'Add New',
     }),
   },
@@ -22,20 +23,23 @@ const props = defineProps({
 })
 
 // Local state to manage paymentType (use a copy for local mutation)
-const paymentType = ref({ ...props.paymentType })
+const paymentType = ref({
+  ...props.paymentType,
+  is_default: Boolean(props.paymentType?.is_default),
+})
 
 const onSubmit = () => {
   refPermissionForm.value?.validate().then(({ valid: isValid }) => {
-    if (isValid)
-      {
-        const response = {
-          id: paymentType.value.id,
-          name: paymentType.value.name,
-        }
-        emit('update:paymentType', response)
-        emit('update:isDialogVisible', false)
-        refPermissionForm.value?.reset()
+    if (isValid) {
+      const response = {
+        id: paymentType.value.id,
+        name: paymentType.value.name,
+        is_default: Boolean(paymentType.value.is_default),
       }
+      emit('update:paymentType', response)
+      emit('update:isDialogVisible', false)
+      refPermissionForm.value?.reset()
+    }
   })
 }
 
@@ -88,6 +92,14 @@ const emit = defineEmits([
                 placeholder="Enter payment type name" 
                 :rules="[requiredValidator]"
                 autofocus
+              />
+            </VCol>
+
+            <VCol cols="12">
+              <VSwitch
+                v-model="paymentType.is_default"
+                label="Set as default payment type"
+                color="primary"
               />
             </VCol>
           </VRow>

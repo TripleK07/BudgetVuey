@@ -4,7 +4,6 @@ import { initialAbility } from '@/plugins/casl/ability'
 import { useAppAbility } from '@/plugins/casl/useAppAbility'
 import { firebaseSignOut } from '@/services/AuthService'
 import { useUserDataStore } from "@/stores/userDataStore"
-import FAQ from '@/views/settings/FAQ.vue'
 import { inject } from 'vue'
 
 const isPromptAvailable = inject('isPromptAvailable');
@@ -14,7 +13,6 @@ const router = useRouter()
 //const ability = useAppAbility()
 const userDataStore = useUserDataStore()
 const userData = userDataStore.getUserProfile()
-const isFAQDialogVisible = ref(false)
 
 const logout = async () => {
   await firebaseSignOut().then(() => {
@@ -55,14 +53,6 @@ const navigateToSettingsScreen = () => {
   router.replace("/setting")
 }
 
-const showFAQDialog = () => {
-    isFAQDialogVisible.value = true
-}
-
-const onFAQClose = (v) => {
-    isFAQDialogVisible.value = v
-}
-
 const userProfileList = [
   { type: 'divider' },
   {
@@ -88,7 +78,7 @@ const userProfileList = [
     type: 'navItem',
     icon: 'tabler-help',
     title: 'FAQ',
-    onClick: showFAQDialog,
+    to: '/faq',
   },
   { type: 'divider' },
   {
@@ -211,6 +201,4 @@ const userProfileList = [
       <!-- !SECTION -->
     </VAvatar>
   </VBadge>
-  <FAQ @update:isDialogVisible="onFAQClose" v-model:isDialogVisible="isFAQDialogVisible"></FAQ>
-    
 </template>

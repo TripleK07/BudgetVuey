@@ -9,6 +9,8 @@ const transactionStore = useTransactionDataStore()
 const transaction = ref()
 const isVisibleEditDialog = ref()
 const loadedTransactions = ref([])
+const transactionsHasMore = ref(false)
+const isTransactionsLoaded = ref(false)
 const isSnackbarTopEndVisible = ref(false)
 const respMessage = ref({
   color: "green",
@@ -36,7 +38,7 @@ const newTransaction = async (newTran) => {
   const response = await upsertTransactionService(newTran)
   if (response.success) {
     isVisibleEditDialog.value = false
-    transactionStore.filter.to = new Date(new Date(transactionStore.filter.to).getTime() + 1)
+    transactionStore.triggerRefresh()
     return
   }
 
@@ -47,12 +49,10 @@ const newTransaction = async (newTran) => {
   isSnackbarTopEndVisible.value = true
 }
 
-const getLastestTrans = () => {
-  transactionStore.filter.to = new Date(new Date(transactionStore.filter.to).getTime() + 1)
-}
-
-const onTransactionsUpdated = (transactions) => {
+const onTransactionsUpdated = ({ transactions, hasMore, isLoaded }) => {
   loadedTransactions.value = transactions
+  transactionsHasMore.value = hasMore
+  isTransactionsLoaded.value = isLoaded
 }
 
 </script>
@@ -76,11 +76,15 @@ const onTransactionsUpdated = (transactions) => {
       </VCol>
 
       <VCol cols="12">
-        <IncomeExpenseNetCard :total-transactions="loadedTransactions.length" />
+        <IncomeExpenseNetCard
+          :transactions="loadedTransactions"
+          :has-more="transactionsHasMore"
+          :is-transactions-loaded="isTransactionsLoaded"
+        />
       </VCol>
       
       <VCol cols="12">
-        <TransactionList @update:refresh="getLastestTrans" @update:transactions="onTransactionsUpdated" />
+        <TransactionList @update:transactions="onTransactionsUpdated" />
       </VCol>
 
       <AddEditTransactionDialog v-if="isVisibleEditDialog" v-model:isDialogVisible="isVisibleEditDialog"

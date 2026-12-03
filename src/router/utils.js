@@ -4,29 +4,57 @@
  * e.g. If you are using cookies to store the application please update this function
  */
 
-import { useUserDataStore } from "@/stores/userDataStore"
+import { getAuth, onAuthStateChanged } from 'firebase/auth'
+import { useUserDataStore } from '@/stores/userDataStore'
 import { getLedgerByUserIdService } from '@/services/LedgerService'
-import { getPreferenceByUserIdService } from "@/services/Preference"
+import { getPreferenceByUserIdService } from '@/services/Preference'
 
-export const isUserLoggedIn = async () => {
-    if(localStorage.getItem('userData') && localStorage.getItem('accessToken')){
-        let jsonString = localStorage.getItem('userData')
-        if (jsonString) {
-            const userDataStore = useUserDataStore()
-            let userData = JSON.parse(jsonString)
-            if(userData.user.id && userData.user.id != null){
-                if(!userData.ledger || userData.ledger.id == null){
-                    var response = await getLedgerByUserIdService(userData.user.id)
-                    userDataStore.switchLedger(response.ledger)
-                }
-    
-                if(!userData.preferences || userData.preferences.id == null){
-                    var response = await getPreferenceByUserIdService(userData.user.id)
-                    userDataStore.updatePreference(response.preference)
-                }
-                return true;    
-            }
-        }
-    }
-    return false;
+function getCurrentFirebaseUser() {
+  const auth = getAuth()
+  if (auth.currentUser)
+    return Promise.resolve(auth.currentUser)
+
+  return new Promise((resolve) => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      unsubscribe()
+      resolve(user)
+    })
+  })
+}
+
+export async function isUserLoggedIn() {
+  const jsonString = localStorage.getItem('userData')
+  const accessToken = localStorage.getItem('accessToken')
+  if (!jsonString || !accessToken)
+    return false
+
+  let userData = null
+  try {
+    userData = JSON.parse(jsonString)
+  }
+  catch {
+    return false
+  }
+
+  const userId = userData?.user?.id
+  if (!userId)
+    return false
+
+  const firebaseUser = await getCurrentFirebaseUser()
+  if (!firebaseUser || firebaseUser.uid !== userId)
+    return false
+
+  const userDataStore = useUserDataStore()
+
+  if (!userData.ledger?.id) {
+    const ledgerResponse = await getLedgerByUserIdService(userId)
+    userDataStore.switchLedger(ledgerResponse.ledger)
+  }
+
+  if (!userData.preferences?.id) {
+    const prefResponse = await getPreferenceByUserIdService(userId)
+    userDataStore.updatePreference(prefResponse.preference)
+  }
+
+  return true
 }

@@ -3,7 +3,7 @@ import { useTheme } from 'vuetify'
 import ScrollToTop from '@core/components/ScrollToTop.vue'
 import { useThemeConfig } from '@core/composable/useThemeConfig'
 import { hexToRgb } from '@layouts/utils'
-import { requestNotificationPermission } from '@/firebase.js';
+import '@/firebase.js'
 
 const {
   syncInitialLoaderTheme,
@@ -18,7 +18,6 @@ const { global } = useTheme()
 syncInitialLoaderTheme()
 syncConfigThemeWithVuetifyTheme()
 handleSkinChanges()
-requestNotificationPermission()
 </script>
 
 <template>

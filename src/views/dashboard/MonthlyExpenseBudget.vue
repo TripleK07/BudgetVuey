@@ -1,6 +1,6 @@
 <script setup>
-import { getTotalTransForMonth } from '@/services/TransactionService'
-import { getBudgetByIdService } from '@/services/BudgetService'
+import { getMonthlyExpensesForYear } from '@/services/TransactionService'
+import { getBudgetsForYearService } from '@/services/BudgetService'
 import ChartJsHorizontalBarChart from '@/views/charts/ChartJsHorizontalBarChart.vue'
 import { useUserDataStore } from '@/stores/userDataStore'
 
@@ -27,23 +27,20 @@ const loadData = async () =>{
 
     try {
         const year = new Date().getFullYear()
-        const months = Array.from({ length: 12 }, (_, index) => index + 1)
 
-        const [monthlyExpenses, monthlyBudgets] = await Promise.all([
-            Promise.all(months.map(month => getTotalTransForMonth(year, month, 'Expense'))),
-            Promise.all(months.map(async month => {
-                const budgetKey = month.toString().padStart(2, "0") + year
-                const budgetResponse = await getBudgetByIdService(budgetKey)
-                if (!budgetResponse.success || !budgetResponse.budget) {
-                    return 0
-                }
-
-                return budgetResponse.budget.amount
-            })),
+        const [expenseResult, budgetResult] = await Promise.all([
+            getMonthlyExpensesForYear(year),
+            getBudgetsForYearService(year),
         ])
 
-        data.value.monthlyExpenses = monthlyExpenses
-        data.value.monthlyBudgets = monthlyBudgets
+        if (!expenseResult.success || !budgetResult.success) {
+            errorMessage.value = "Unable to load monthly chart data."
+            isLoading.value = false
+            return
+        }
+
+        data.value.monthlyExpenses = expenseResult.monthlyExpenses
+        data.value.monthlyBudgets = budgetResult.monthlyBudgets
         loadFinish.value = true
     } catch (error) {
         console.error("Error loading monthly expense budget:", error)

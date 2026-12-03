@@ -9,13 +9,22 @@ const transactionStore = useTransactionDataStore()
 const { filter }  = storeToRefs(transactionStore)
 
 const props = defineProps({
-    totalTransactions: {
-        type: Number,
-        default: 0,
+    transactions: {
+        type: Array,
+        default: () => [],
+    },
+    hasMore: {
+        type: Boolean,
+        default: false,
+    },
+    isTransactionsLoaded: {
+        type: Boolean,
+        default: false,
     },
 })
 
 const totals = ref()
+const totalCount = ref(0)
 const isLoading = ref(false)
 const errorMessage = ref("")
 
@@ -39,23 +48,57 @@ const setTotals = ({ incomeTotal, expenseTotal, netTotal }) => {
 }
 setTotals({ incomeTotal: 0, expenseTotal: 0, netTotal: 0 })
 
+const computeTotalsFromTransactions = (transactions) => {
+    let incomeTotal = 0
+    let expenseTotal = 0
+    for (const tx of transactions) {
+        if (tx.category_type === "Income") {
+            incomeTotal += Number(tx.amount ?? 0)
+        } else if (tx.category_type === "Expense") {
+            expenseTotal += Number(tx.amount ?? 0)
+        }
+    }
+
+    return {
+        incomeTotal,
+        expenseTotal,
+        netTotal: incomeTotal - expenseTotal,
+        totalCount: transactions.length,
+    }
+}
+
 const loadData = async () => {
-    isLoading.value = true
+    if (!props.isTransactionsLoaded) {
+        isLoading.value = true
+        return
+    }
+
     errorMessage.value = ""
+    if (!props.hasMore) {
+        const computedTotals = computeTotalsFromTransactions(props.transactions)
+        setTotals(computedTotals)
+        totalCount.value = computedTotals.totalCount
+        isLoading.value = false
+        return
+    }
+
+    isLoading.value = true
     const response = await getTransactionTotalsByDateRange(new Date(filter.value.from), new Date(filter.value.to))
     if (response.success) {
         setTotals(response.totals)
+        totalCount.value = response.totals.totalCount ?? props.transactions.length
     } else {
         errorMessage.value = "Unable to load totals."
         setTotals({ incomeTotal: 0, expenseTotal: 0, netTotal: 0 })
+        totalCount.value = 0
     }
     isLoading.value = false
 }
 
 watch([
-    () => filter.value.from,
-    () => filter.value.to,
-    () => userStore.ledger.id,
+    () => props.isTransactionsLoaded,
+    () => props.transactions,
+    () => props.hasMore,
 ], () => {
     loadData()
 }, { immediate: true })
@@ -63,7 +106,7 @@ watch([
 </script>
 
 <template>
-    <VCard :title="'Total transactions : ' + totalTransactions">
+    <VCard :title="'Total transactions : ' + totalCount">
         <div class="pl-4 pr-4">
             <div v-if="errorMessage" class="text-error text-caption mb-2">{{ errorMessage }}</div>
             <div v-if="isLoading" class="d-flex justify-center py-4">

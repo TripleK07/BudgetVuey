@@ -45,14 +45,25 @@ onBeforeMount(() => {
 });
 
 const loadData = async () => {
-  var response = await getAllCategoriesService()
-  if (response.success) {
-    categories.value = response.categories
+  const [categoriesResponse, paymentTypesResponse] = await Promise.all([
+    getAllCategoriesService(),
+    getAllPaymentTypesService(),
+  ])
+
+  if (categoriesResponse?.success) {
+    categories.value = categoriesResponse.categories
   }
 
-  response = await getAllPaymentTypesService()
-  if (response.success) {
-    paymentTypes.value = response.PaymentTypes
+  if (paymentTypesResponse?.success) {
+    paymentTypes.value = paymentTypesResponse.PaymentTypes
+
+    if (!transaction.value.id && !transaction.value.payment_type_id) {
+      const defaultPaymentType = paymentTypes.value.find(type => type.is_default)
+      if (defaultPaymentType) {
+        transaction.value.payment_type_id = defaultPaymentType.id
+        transaction.value.payment_type_name = defaultPaymentType.name
+      }
+    }
   }
 }
 
