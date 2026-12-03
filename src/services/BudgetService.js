@@ -55,6 +55,35 @@ export const getBudgetByIdService = async (budget_id) => {
   }
 }
 
+export const getBudgetsForYearService = async (year) => {
+  const monthlyBudgets = Array(12).fill(0)
+  try {
+    const user = useUserDataStore().getUserProfile()
+    const ledger = useUserDataStore().getLedger()
+    if (!user?.id || !ledger?.id) {
+      return { success: false, monthlyBudgets }
+    }
+
+    const budgetCollectionRef = collection(db, "users", user.id, "Ledgers", ledger.id, "Budgets")
+    const snapshot = await getDocs(budgetCollectionRef)
+    const yearSuffix = String(year)
+
+    snapshot.forEach((snapshotDoc) => {
+      if (snapshotDoc.id.endsWith(yearSuffix) && snapshotDoc.id.length === 6) {
+        const monthIndex = Number.parseInt(snapshotDoc.id.slice(0, 2), 10) - 1
+        if (monthIndex >= 0 && monthIndex < 12) {
+          monthlyBudgets[monthIndex] = Number(snapshotDoc.data()?.amount ?? 0)
+        }
+      }
+    })
+
+    return { success: true, monthlyBudgets }
+  } catch (error) {
+    console.error("Error fetching yearly budgets: ", error)
+    return { success: false, monthlyBudgets }
+  }
+}
+
 //delete to firebase
 export const deleteBudgetService = async (Budget_id) => {
   try {

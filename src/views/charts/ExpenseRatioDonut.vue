@@ -2,7 +2,7 @@
 import VueApexCharts from 'vue3-apexcharts'
 import { useTheme } from 'vuetify'
 import { hexToRgb } from '@layouts/utils'
-import { getTotalExpenseByCategoryForThisMonth, getTotalExpenseByPaymentTypeForThisMonth } from '@/services/TransactionService'
+import { getMonthlyExpenseBreakdowns } from '@/services/TransactionService'
 import { formattedMoney } from '@/helper/format.js'
 import { useUserDataStore } from '@/stores/userDataStore'
 
@@ -31,39 +31,58 @@ const props = defineProps({
   }
 })
 
+const cachedBreakdowns = ref({
+  byCategory: null,
+  byPaymentType: null,
+})
+
+const applyBreakdownMode = () => {
+  const source = props.mode.toLowerCase() === 'category'
+    ? cachedBreakdowns.value.byCategory
+    : cachedBreakdowns.value.byPaymentType
+
+  series.value.length = 0 //cannot clear with []
+  seriesTitle.value.length = 0
+  totalAmt.value = 0
+
+  if (!source) {
+    return
+  }
+
+  for (const [key, value] of Object.entries(source)) {
+    const roundedValue = Math.round(value * 100) / 100
+    series.value.push(roundedValue)
+    seriesTitle.value.push(key)
+    totalAmt.value += roundedValue
+  }
+}
+
 const loadData = async () => {
   isLoading.value = true
   errorMessage.value = ""
-  var response
-  if(props.mode.toLowerCase() === 'category'){
-    response = await getTotalExpenseByCategoryForThisMonth(props.date)
-  }
-  else{
-    response = await getTotalExpenseByPaymentTypeForThisMonth(props.date)
-  }
+  const response = await getMonthlyExpenseBreakdowns(props.date)
 
   if (response.success) {
-    series.value.length = 0 //cannot clear with []
-    seriesTitle.value.length = 0
-    totalAmt.value = 0
-
-    //series.value = Object.values(response.transactionByCategory)  // cannot bind from Object, need loop through
-    //seriesTitle.value = Object.keys(response.transactionByCategory)
-    for (const [key, value] of Object.entries(response.transactionByCategory)) {
-      const roundedValue = Math.round(value * 100) / 100;
-      series.value.push(roundedValue)
-      seriesTitle.value.push(key)
-      totalAmt.value += roundedValue
+    cachedBreakdowns.value = {
+      byCategory: response.byCategory,
+      byPaymentType: response.byPaymentType,
     }
+    applyBreakdownMode()
   } else {
+    cachedBreakdowns.value = { byCategory: null, byPaymentType: null }
+    applyBreakdownMode()
     errorMessage.value = "Unable to load expense ratio."
   }
   isLoading.value = false
 }
 
-watch([() => props.refreshKey, () => props.date, () => props.mode, () => userStore.ledger.id], () => {
+watch([() => props.refreshKey, () => props.date, () => userStore.ledger.id], () => {
   loadData()
 }, { immediate: true })
+
+watch(() => props.mode, () => {
+  applyBreakdownMode()
+})
 
 
 const colorVariables = themeColors => {

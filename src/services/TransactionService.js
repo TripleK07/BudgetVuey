@@ -74,6 +74,7 @@ export const getTransactionsByDateRange = async (from, to, options = {}) => {
       )
 
       const loadedDocs = [...initialSnapshot.docs]
+      let hasMore = false
 
       if (includeCompleteLastDateGroup && loadedDocs.length === pageSize) {
         const boundaryDateKey = getDateKey(loadedDocs.at(-1).data().date)
@@ -108,6 +109,13 @@ export const getTransactionsByDateRange = async (from, to, options = {}) => {
             }
           }
         }
+
+        hasMore = hasReachedNextDate
+      } else if (!includeCompleteLastDateGroup && loadedDocs.length === pageSize) {
+        const hasMoreSnapshot = await getDocs(
+          query(getDateRangeQuery(transactionsRef, from, to), startAfter(loadedDocs.at(-1)), limit(1))
+        )
+        hasMore = !hasMoreSnapshot.empty
       }
 
       const transactions = loadedDocs.map((snapshotDoc) => ({
@@ -115,14 +123,6 @@ export const getTransactionsByDateRange = async (from, to, options = {}) => {
         ...snapshotDoc.data(),
       }))
       const lastVisible = loadedDocs.at(-1) ?? null
-      let hasMore = false
-
-      if (lastVisible) {
-        const hasMoreSnapshot = await getDocs(
-          query(getDateRangeQuery(transactionsRef, from, to), startAfter(lastVisible), limit(1))
-        )
-        hasMore = !hasMoreSnapshot.empty
-      }
 
       return {
         success: true,
@@ -166,85 +166,79 @@ export const getTotalAmtByCategory = async (from, to) => {
   }
 }
 
-export const getTotalExpenseByCategoryForThisMonth = async (filteredDate) => {
+export const getMonthlyExpenseBreakdowns = async (filteredDate) => {
   try {
     const transactionsRef = getTransactionsCollectionRef()
-    if (transactionsRef) {
-      const startDate = new Date(filteredDate.getFullYear(), filteredDate.getMonth(), 1)
-      const endDate = new Date(filteredDate.getFullYear(), filteredDate.getMonth() + 1, 0, 23, 59, 59, 999)
-      const startTimestamp = Timestamp.fromDate(startDate)
-      const endTimestamp = Timestamp.fromDate(endDate)
-
-      const expensesQuery = query(
-        transactionsRef,
-        where("date", ">=", startTimestamp),
-        where("date", "<=", endTimestamp),
-        orderBy("date", "desc")
-      )
-      const transactionSnapshot = await getDocs(expensesQuery)
-      const sumByTypeArray = {}
-
-      transactionSnapshot.forEach((snapshotDoc) => {
-        const transaction = snapshotDoc.data()
-        const { category_description, amount, category_type } = transaction
-        if (category_type !== "Expense") {
-          return
-        }
-
-        if (!sumByTypeArray[category_description]) {
-          sumByTypeArray[category_description] = 0
-        }
-        sumByTypeArray[category_description] += amount
-      })
-
-      return { success: true, transactionByCategory: sumByTypeArray }
+    if (!transactionsRef) {
+      return { success: false, byCategory: null, byPaymentType: null }
     }
-    return { success: false, transactionByCategory: null }
+
+    const startDate = new Date(filteredDate.getFullYear(), filteredDate.getMonth(), 1)
+    const endDate = new Date(filteredDate.getFullYear(), filteredDate.getMonth() + 1, 0, 23, 59, 59, 999)
+    const expensesQuery = query(
+      transactionsRef,
+      where("date", ">=", Timestamp.fromDate(startDate)),
+      where("date", "<=", Timestamp.fromDate(endDate))
+    )
+    const transactionSnapshot = await getDocs(expensesQuery)
+    const byCategory = {}
+    const byPaymentType = {}
+
+    transactionSnapshot.forEach((snapshotDoc) => {
+      const transaction = snapshotDoc.data()
+      if (transaction.category_type !== "Expense") {
+        return
+      }
+
+      const amount = Number(transaction.amount ?? 0)
+      const categoryKey = transaction.category_description
+      const paymentTypeKey = transaction.payment_type_name
+
+      byCategory[categoryKey] = (byCategory[categoryKey] ?? 0) + amount
+      byPaymentType[paymentTypeKey] = (byPaymentType[paymentTypeKey] ?? 0) + amount
+    })
+
+    return { success: true, byCategory, byPaymentType }
   } catch (error) {
-    console.error("Error deleting transaction: ", error)
-    return { success: false, transactionByCategory: null }
+    console.error("Error fetching monthly expense breakdowns: ", error)
+    return { success: false, byCategory: null, byPaymentType: null }
   }
 }
 
-export const getTotalExpenseByPaymentTypeForThisMonth = async (
-  filteredDate
-) => {
+export const getMonthlyExpensesForYear = async (year) => {
+  const monthlyExpenses = Array(12).fill(0)
   try {
     const transactionsRef = getTransactionsCollectionRef()
-    if (transactionsRef) {
-      const startDate = new Date(filteredDate.getFullYear(), filteredDate.getMonth(), 1)
-      const endDate = new Date(filteredDate.getFullYear(), filteredDate.getMonth() + 1, 0, 23, 59, 59, 999)
-      const startTimestamp = Timestamp.fromDate(startDate)
-      const endTimestamp = Timestamp.fromDate(endDate)
-
-      const expensesQuery = query(
-        transactionsRef,
-        where("date", ">=", startTimestamp),
-        where("date", "<=", endTimestamp),
-        orderBy("date", "desc")
-      )
-      const transactionSnapshot = await getDocs(expensesQuery)
-      const sumByTypeArray = {}
-
-      transactionSnapshot.forEach((snapshotDoc) => {
-        const transaction = snapshotDoc.data()
-        const { payment_type_name, amount, category_type } = transaction
-        if (category_type !== "Expense") {
-          return
-        }
-
-        if (!sumByTypeArray[payment_type_name]) {
-          sumByTypeArray[payment_type_name] = 0
-        }
-        sumByTypeArray[payment_type_name] += amount
-      })
-
-      return { success: true, transactionByCategory: sumByTypeArray }
+    if (!transactionsRef) {
+      return { success: false, monthlyExpenses }
     }
-    return { success: false, transactionByCategory: null }
+
+    const startOfYear = new Date(year, 0, 1)
+    const endOfYear = new Date(year, 11, 31, 23, 59, 59, 999)
+    const yearlyQuery = query(
+      transactionsRef,
+      where("date", ">=", Timestamp.fromDate(startOfYear)),
+      where("date", "<=", Timestamp.fromDate(endOfYear))
+    )
+
+    const querySnapshot = await getDocs(yearlyQuery)
+    querySnapshot.forEach((snapshotDoc) => {
+      const transaction = snapshotDoc.data()
+      if (transaction.category_type !== "Expense") {
+        return
+      }
+
+      const txDate = transaction.date?.toDate ? transaction.date.toDate() : new Date(transaction.date)
+      const monthIndex = txDate.getMonth()
+      if (monthIndex >= 0 && monthIndex < 12) {
+        monthlyExpenses[monthIndex] += Number(transaction.amount ?? 0)
+      }
+    })
+
+    return { success: true, monthlyExpenses }
   } catch (error) {
-    console.error("Error deleting transaction: ", error)
-    return { success: false, transactionByCategory: null }
+    console.error("Error fetching yearly expenses: ", error)
+    return { success: false, monthlyExpenses }
   }
 }
 
@@ -255,7 +249,12 @@ export const getTransactionTotalsByDateRange = async (from, to) => {
       return { success: false, totals: null }
     }
 
-    const snapshot = await getDocs(getDateRangeQuery(transactionsRef, from, to))
+    const totalsQuery = query(
+      transactionsRef,
+      where("date", ">=", Timestamp.fromDate(from)),
+      where("date", "<=", Timestamp.fromDate(to))
+    )
+    const snapshot = await getDocs(totalsQuery)
     let incomeTotal = 0
     let expenseTotal = 0
     snapshot.forEach((snapshotDoc) => {
@@ -273,6 +272,7 @@ export const getTransactionTotalsByDateRange = async (from, to) => {
         incomeTotal,
         expenseTotal,
         netTotal: incomeTotal - expenseTotal,
+        totalCount: snapshot.size,
       },
     }
   } catch (error) {

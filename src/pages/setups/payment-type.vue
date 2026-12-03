@@ -1,5 +1,5 @@
 <script setup>
-import { upsertPaymentTypeService, getAllPaymentTypesService } from "@/services/PaymentTypeService"
+import { upsertPaymentTypeService, getAllPaymentTypesService, setDefaultPaymentTypeService } from "@/services/PaymentTypeService"
 import { useUserDataStore } from '@/stores/userDataStore'
 
 const userStore = useUserDataStore()
@@ -21,6 +21,7 @@ const showPaymentTypeDialog = (type) => {
     paymentType.value = {
       id: type.id,
       name: type.name,
+      is_default: Boolean(type.is_default),
       mode: 'Edit',
     }
   }
@@ -28,10 +29,21 @@ const showPaymentTypeDialog = (type) => {
     paymentType.value = {
       id: null,
       name: null,
+      is_default: false,
       mode: 'Add New',
     }
   }
   isVisibleEditDialog.value = true
+}
+
+const setAsDefault = async (type) => {
+  if (type.is_default)
+    return
+
+  const response = await setDefaultPaymentTypeService(type.id)
+  if (response?.success) {
+    await loadData()
+  }
 }
 
 const loadData = async () => {
@@ -64,9 +76,35 @@ const updatePaymentType = async (newPaymentType) => {
               </VAvatar>
             </template>
 
-            <VListItemTitle class="font-weight-medium">
-              {{ paymentType.name }}
+            <VListItemTitle class="font-weight-medium d-flex align-center gap-2">
+              <span>{{ paymentType.name }}</span>
+              <VChip
+                v-if="paymentType.is_default"
+                size="x-small"
+                color="primary"
+                variant="tonal"
+              >
+                Default
+              </VChip>
             </VListItemTitle>
+
+            <template #append>
+              <VBtn
+                v-if="!paymentType.is_default"
+                size="small"
+                variant="text"
+                color="secondary"
+                @click.stop="setAsDefault(paymentType)"
+              >
+                Set Default
+              </VBtn>
+              <VIcon
+                v-else
+                icon="tabler-star-filled"
+                color="warning"
+                size="20"
+              />
+            </template>
 
           </VListItem>
           <VDivider v-if="index < paymentTypes.length - 1" style="border-style: dashed; margin: 10px 0px;" />

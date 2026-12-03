@@ -1,11 +1,10 @@
 <script setup>
 import { useUserDataStore } from '@/stores/userDataStore'
 import About from '@/views/settings/About.vue'
-import FAQ from '@/views/settings/FAQ.vue'
 
+const router = useRouter()
 const userDataStore = useUserDataStore()
 const isAboutDialogVisible = ref(false)
-const isFAQDialogVisible = ref(false)
 
 const onContactUs = () => {
       const email = "triplek07@gmail.com" // Replace with your email address
@@ -27,12 +26,8 @@ const onAboutClose = (v) => {
     isAboutDialogVisible.value = v
 }
 
-const showFAQDialog = () => {
-    isFAQDialogVisible.value = true
-}
-
-const onFAQClose = (v) => {
-    isFAQDialogVisible.value = v
+const openFAQPage = () => {
+    router.push('/faq')
 }
 </script>
 
@@ -40,7 +35,7 @@ const onFAQClose = (v) => {
     <div class="setting-title">Help & Contact</div>
     <VCard class="card-list" style="padding-bottom: 5px;">
         <v-row>
-            <v-col class="d-flex justify-start" @click="showFAQDialog">
+            <v-col class="d-flex justify-start" @click="openFAQPage">
                 <span>FAQ</span>
             </v-col>
         </v-row>
@@ -59,7 +54,6 @@ const onFAQClose = (v) => {
     </VCard>
     
     <About @update:isDialogVisible="onAboutClose" v-model:isDialogVisible="isAboutDialogVisible"></About>
-    <FAQ @update:isDialogVisible="onFAQClose" v-model:isDialogVisible="isFAQDialogVisible"></FAQ>
     
 </template>
 
