@@ -4,25 +4,19 @@
 // Replace 10.13.2 with latest version of the Firebase JS SDK.
 importScripts('https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js');
+importScripts('/firebase-config.js');
 
-// Initialize the Firebase app in the service worker by passing in
-// your app's Firebase config object.
-// https://firebase.google.com/docs/web/setup#config-object
-firebase.initializeApp({
-    apiKey: "AIzaSyAkAqt9cK_nMiKnyS3w8is2LmrjDhFZlas",
-    authDomain: "budgetvuey.firebaseapp.com",
-    projectId: "budgetvuey",
-    storageBucket: "budgetvuey.firebasestorage.app",
-    messagingSenderId: "1012026542842",
-    appId: "1:1012026542842:web:decdd307dfad14ce2c1743",
-    measurementId: "G-G5KRPXPK1G"
-});
+const config = self.__FIREBASE_CONFIG__;
+if (!config || !config.apiKey || !config.projectId || !config.messagingSenderId || !config.appId) {
+  console.error("[firebase-messaging-sw] Missing Firebase config in /firebase-config.js");
+} else {
+  firebase.initializeApp(config);
 
-// Retrieve an instance of Firebase Messaging so that it can handle background
-// messages.
-const messaging = firebase.messaging();
+  // Retrieve an instance of Firebase Messaging so that it can handle background
+  // messages.
+  const messaging = firebase.messaging();
 
-messaging.onBackgroundMessage((payload) => {
+  messaging.onBackgroundMessage((payload) => {
     console.log(
       '[firebase-messaging-sw.js] Received background message ',
       payload
@@ -41,3 +35,4 @@ messaging.onBackgroundMessage((payload) => {
   
     self.registration.showNotification(notificationTitle, notificationOptions);
   });
+}

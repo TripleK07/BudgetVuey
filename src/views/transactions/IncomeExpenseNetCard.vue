@@ -1,6 +1,6 @@
 <script setup>
-import { getTransactionsByDateRange } from "@/services/TransactionService"
-import { formattedMoney, formattedDateMMMYYYY } from "@/helper/format.js"
+import { getTransactionTotalsByDateRange } from "@/services/TransactionService"
+import { formattedMoney } from "@/helper/format.js"
 import { useTransactionDataStore } from '@/stores/transactionDataStore'
 import { useUserDataStore } from '@/stores/userDataStore'
 
@@ -8,30 +8,19 @@ const userStore = useUserDataStore()
 const transactionStore = useTransactionDataStore()
 const { filter }  = storeToRefs(transactionStore)
 
+const props = defineProps({
+    totalTransactions: {
+        type: Number,
+        default: 0,
+    },
+})
+
 const totals = ref()
-const transactions = ref([])
+const isLoading = ref(false)
+const errorMessage = ref("")
 
 // Computed values for income, expense, and net total
-const updateTotals = computed(() => {
-    const incomeTotal = transactions.value
-        ? transactions.value
-            .filter(
-                (transaction) => transaction.category_type.toLowerCase() === "income"
-            )
-            .reduce((sum, transaction) => sum + transaction.amount, 0)
-        : 0;
-
-    const expenseTotal = transactions.value
-        ? transactions.value
-            .filter(
-                (transaction) => transaction.category_type.toLowerCase() === "expense"
-            )
-            .reduce((sum, transaction) => sum + transaction.amount, 0)
-        : 0;
-
-    const netTotal = incomeTotal - expenseTotal;
-
-    // Update totals ref with computed values
+const setTotals = ({ incomeTotal, expenseTotal, netTotal }) => {
     totals.value = [
         {
             title: "Incomes",
@@ -46,60 +35,40 @@ const updateTotals = computed(() => {
             icon: "tabler-trending-down",
         },
         { title: "Earnings", amount: netTotal, color: "primary", icon: "tabler-coin" },
-    ];
-});
-
-
-watch([()=> filter, ()=> userStore.ledger], () => {
-    loadData()
-}, { deep:true }); 
-
-watch(
-    transactions,
-    () => {
-        updateTotals.value;
-    },
-    { immediate: true }
-);
-
-onBeforeMount(() => {
-    loadData();
-});
+    ]
+}
+setTotals({ incomeTotal: 0, expenseTotal: 0, netTotal: 0 })
 
 const loadData = async () => {
-    var response = await getTransactionsByDateRange(new Date(filter.value.from), new Date(filter.value.to))
+    isLoading.value = true
+    errorMessage.value = ""
+    const response = await getTransactionTotalsByDateRange(new Date(filter.value.from), new Date(filter.value.to))
     if (response.success) {
-        transactions.value = response.transactions.map((t) => {
-            const isExpense = t.category_type.toLowerCase() === "expense";
-            // Format the amount with a thousands separator
-            const formattedAmount = new Intl.NumberFormat("en-US").format(t.amount);
-
-            return {
-                id: t.id,
-                description: t.description,
-                date: new Date(t.date.seconds * 1000),
-                amount: Number(t.amount),
-                payment_type_id: t.payment_type_id,
-                payment_type_name: t.payment_type_name,
-                category_id: t.category_id,
-                category_description: t.category_description,
-                category_type: t.category_type,
-                remark: t.remark,
-                //UI
-                avatarIcon: isExpense ? "tabler-trending-down" : "tabler-trending-up",
-                avatarColor: isExpense ? "error" : "success",
-                amtString: (isExpense ? "-" : "") + formattedAmount,
-                profit: !isExpense,
-            };
-        });
+        setTotals(response.totals)
+    } else {
+        errorMessage.value = "Unable to load totals."
+        setTotals({ incomeTotal: 0, expenseTotal: 0, netTotal: 0 })
     }
-};
+    isLoading.value = false
+}
+
+watch([
+    () => filter.value.from,
+    () => filter.value.to,
+    () => userStore.ledger.id,
+], () => {
+    loadData()
+}, { immediate: true })
 
 </script>
 
 <template>
-    <VCard :title="'Total transactions : ' + (transactions?.length ?? 0)">
+    <VCard :title="'Total transactions : ' + totalTransactions">
         <div class="pl-4 pr-4">
+            <div v-if="errorMessage" class="text-error text-caption mb-2">{{ errorMessage }}</div>
+            <div v-if="isLoading" class="d-flex justify-center py-4">
+                <VProgressCircular indeterminate />
+            </div>
             <VRow>
                 <VCol v-for="total in totals" :key="total.type" cols="4">
                     <div class="d-flex justify-between align-center">

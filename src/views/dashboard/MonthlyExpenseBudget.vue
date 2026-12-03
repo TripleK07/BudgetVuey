@@ -6,6 +6,8 @@ import { useUserDataStore } from '@/stores/userDataStore'
 
 const userStore = useUserDataStore()
 const loadFinish = ref(false)
+const isLoading = ref(false)
+const errorMessage = ref("")
 const data = ref({
     monthlyExpenses : [],
     monthlyBudgets : [],
@@ -16,39 +18,49 @@ const data = ref({
 })
 
 
-watch(userStore.ledger, () => {
-    if (loadFinish.value) {
-        loadData()
-    }
-}, { deep: true });
-
-onBeforeMount(() => {
-    loadData()
-})
-
 const loadData = async () =>{
+    isLoading.value = true
     loadFinish.value = false
+    errorMessage.value = ""
     data.value.monthlyExpenses.length = 0
     data.value.monthlyBudgets.length = 0
 
-    for(let i=1; i<=12; i++){
-        var response = await getTotalTransForMonth(new Date().getFullYear(), i,'Expense')
-        data.value.monthlyExpenses.push(response)
+    try {
+        const year = new Date().getFullYear()
+        const months = Array.from({ length: 12 }, (_, index) => index + 1)
 
-        let budgetKey = i.toString().padStart(2, '0') + new Date().getFullYear()
-        let budgetResponse = await getBudgetByIdService(budgetKey)
-        if(budgetResponse.success){
-            let budget = budgetResponse.budget
-            if(budget)
-                data.value.monthlyBudgets.push(budget.amount)
-            else
-                data.value.monthlyBudgets.push(0)
-        }
+        const [monthlyExpenses, monthlyBudgets] = await Promise.all([
+            Promise.all(months.map(month => getTotalTransForMonth(year, month, 'Expense'))),
+            Promise.all(months.map(async month => {
+                const budgetKey = month.toString().padStart(2, "0") + year
+                const budgetResponse = await getBudgetByIdService(budgetKey)
+                if (!budgetResponse.success || !budgetResponse.budget) {
+                    return 0
+                }
+
+                return budgetResponse.budget.amount
+            })),
+        ])
+
+        data.value.monthlyExpenses = monthlyExpenses
+        data.value.monthlyBudgets = monthlyBudgets
+        loadFinish.value = true
+    } catch (error) {
+        console.error("Error loading monthly expense budget:", error)
+        errorMessage.value = "Unable to load monthly chart data."
     }
-    loadFinish.value = true
+    isLoading.value = false
 }
+
+watch(() => userStore.ledger.id, () => {
+    loadData()
+}, { immediate: true })
 </script>
 
 <template>
+    <div v-if="errorMessage" class="text-error text-caption py-3">{{ errorMessage }}</div>
+    <div v-if="isLoading" class="d-flex justify-center py-6">
+        <VProgressCircular indeterminate />
+    </div>
     <ChartJsHorizontalBarChart v-if="loadFinish" :data='data' />
 </template>

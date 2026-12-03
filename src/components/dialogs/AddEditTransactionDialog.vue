@@ -9,10 +9,12 @@ import { getStartAndEndOfMonth } from '@/helper/utils.js'
 import { defineEmits } from 'vue';
 
 const refPermissionForm = ref()
-const categories = ref()
-const paymentTypes = ref()
-//const transactionByCategory = ref()
-const limitToSpend = ref()
+const categories = ref([])
+const paymentTypes = ref([])
+const limitToSpend = ref(0)
+const categorySpent = ref(0)
+const isBudgetLoading = ref(false)
+let budgetRequestId = 0
 
 const props = defineProps({
   transaction: {
@@ -76,8 +78,6 @@ const onSubmit = () => {
         remark: transaction.value.remark,
       }
       emit('update:transaction', response)
-      emit('update:isDialogVisible', false)
-      refPermissionForm.value?.reset()
     }
   })
 }
@@ -104,56 +104,111 @@ const emit = defineEmits([
 const RmainingMessage = ref({
   msg: 'Select category to view budget.',
   icon: 'tabler-pig-money',
-  color: 'color: rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity))'
+  color: 'rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity))'
 })
 
-watch(
-  () => [transaction.value.category_id, transaction.value.amount],
-  async () => {
-    if (transaction.value.category_id) {
-      limitToSpend.value = 0;
-      
-      var selectedCategory = categories.value.find(category => category.id === transaction.value.category_id);
-      var budget = selectedCategory.budget;
-
-      if(selectedCategory.type.toLowerCase() != 'expense'){
-        RmainingMessage.value = {}
-      }
-      else if (budget > 0) {
-        var filteredDate = getStartAndEndOfMonth(new Date(transaction.value.date));
-        var response = await getTotalAmtByCategory(filteredDate.from, filteredDate.to);
-        if (response.success) {
-          var spent = response.transactionByCategory[selectedCategory.description] ?? 0;
-          limitToSpend.value = budget - spent - transaction.value.amount;
-        }
-
-        if(limitToSpend.value == 0)
-        {
-          RmainingMessage.value.msg = 'Select category to view budget.'
-          RmainingMessage.value.icon = 'tabler-pig-money'
-          RmainingMessage.value.color = 'color: rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity))'
-        }
-        else if(limitToSpend.value > 0)
-        {
-          RmainingMessage.value.msg = 'Remain $' + formattedMoney(Math.abs(limitToSpend.value))
-          RmainingMessage.value.icon = 'tabler-circle-check-filled'
-          RmainingMessage.value.color = 'green'
-        }
-        else{
-          RmainingMessage.value.msg = 'Overspent $' + formattedMoney(Math.abs(limitToSpend.value))
-          RmainingMessage.value.icon = 'tabler-alert-circle-filled'
-          RmainingMessage.value.color = 'red'
-        }
-      }
-      else
-      {
-        RmainingMessage.value.msg = 'No budget defined.'
-        RmainingMessage.value.icon = 'tabler-pig-money'
-        RmainingMessage.value.color = 'color: rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity))'
-      }
+function updateRemainingMessage() {
+  if (!transaction.value.category_id || !Array.isArray(categories.value)) {
+    RmainingMessage.value = {
+      msg: "Select category to view budget.",
+      icon: "tabler-pig-money",
+      color: "rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity))",
     }
+    return
+  }
+
+  const selectedCategory = categories.value.find((category) => category.id === transaction.value.category_id)
+  if (!selectedCategory) {
+    RmainingMessage.value = {
+      msg: "Select category to view budget.",
+      icon: "tabler-pig-money",
+      color: "rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity))",
+    }
+    return
+  }
+
+  if (selectedCategory.type.toLowerCase() !== "expense") {
+    RmainingMessage.value = {
+      msg: "Budget guidance applies to expense categories only.",
+      icon: "tabler-info-circle-filled",
+      color: "rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity))",
+    }
+    return
+  }
+
+  if (selectedCategory.budget <= 0) {
+    RmainingMessage.value = {
+      msg: "No budget defined.",
+      icon: "tabler-pig-money",
+      color: "rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity))",
+    }
+    return
+  }
+
+  limitToSpend.value = selectedCategory.budget - categorySpent.value - Number(transaction.value.amount || 0)
+  if (limitToSpend.value >= 0) {
+    RmainingMessage.value = {
+      msg: "Remain $" + formattedMoney(Math.abs(limitToSpend.value)),
+      icon: "tabler-circle-check-filled",
+      color: "green",
+    }
+    return
+  }
+
+  RmainingMessage.value = {
+    msg: "Overspent $" + formattedMoney(Math.abs(limitToSpend.value)),
+    icon: "tabler-alert-circle-filled",
+    color: "red",
+  }
+}
+
+const fetchCategorySpend = async () => {
+  if (!transaction.value.category_id || !Array.isArray(categories.value)) {
+    categorySpent.value = 0
+    updateRemainingMessage()
+    return
+  }
+
+  const selectedCategory = categories.value.find((category) => category.id === transaction.value.category_id)
+  if (!selectedCategory || selectedCategory.type.toLowerCase() !== "expense" || selectedCategory.budget <= 0) {
+    categorySpent.value = 0
+    updateRemainingMessage()
+    return
+  }
+
+  const requestId = ++budgetRequestId
+  isBudgetLoading.value = true
+  const filteredDate = getStartAndEndOfMonth(new Date(transaction.value.date))
+  const response = await getTotalAmtByCategory(filteredDate.from, filteredDate.to)
+  if (requestId !== budgetRequestId) {
+    return
+  }
+
+  categorySpent.value = response.success
+    ? (response.transactionByCategory[selectedCategory.description] ?? 0)
+    : 0
+  isBudgetLoading.value = false
+  updateRemainingMessage()
+}
+
+watch(
+  () => [transaction.value.category_id, transaction.value.date, categories.value.length],
+  fetchCategorySpend,
+  { immediate: true }
+)
+
+watch(
+  () => props.transaction,
+  (nextTransaction) => {
+    transaction.value = { ...nextTransaction }
+    updateRemainingMessage()
   },
-  { deep: true }
+  { immediate: true }
+)
+
+watch(
+  () => transaction.value.amount,
+  updateRemainingMessage
 )
 </script>
 
@@ -197,6 +252,7 @@ watch(
                   style="font-size: 0.9rem;"
                   :style="{ color:RmainingMessage.color, padding: '2px 0px 0px 2px' }"> {{ RmainingMessage.msg }}
                 </v-label>
+                <VProgressCircular v-if="isBudgetLoading" size="14" width="2" indeterminate class="ml-1" />
               </span>
             </VCol>
             <VCol cols="12">
