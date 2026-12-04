@@ -1,7 +1,7 @@
 <script setup>
 import { useTheme } from 'vuetify'
 import { useAppAbility } from '@/plugins/casl/useAppAbility'
-import { signInWithGoogle } from '@/services/AuthService'
+import { handleGoogleRedirectResult, signInWithGoogle } from '@/services/AuthService'
 
 const { global } = useTheme()
 
@@ -26,26 +26,42 @@ const authProviders = [
 // Router
 const route = useRoute()
 const router = useRouter()
+const isSigningIn = ref(false)
 
-const onSignUpWithProvider = (provider) => {
-  switch(provider)
-  {
-    case 'google': googleSignIn()
-      break;
-    default: alert('This sign-up option will be available shortly. Keep an eye out!')
-      break;
+onMounted(async () => {
+  const result = await handleGoogleRedirectResult()
+  if (result.success)
+    router.replace(route.query.to ? String(route.query.to) : '/')
+  else if (!result.noRedirectResult && result.message)
+    alert(result.message)
+})
+
+const onSignUpWithProvider = provider => {
+  switch (provider) {
+    case 'google':
+      googleSignIn()
+      break
+    default:
+      alert('This sign-up option will be available shortly. Keep an eye out!')
+      break
   }
 }
 
 const googleSignIn = async () => {
-  await signInWithGoogle()
-      .then((result) => {
-          if(result.success){
-            router.replace(route.query.to ? String(route.query.to) : '/')
-          }
-          else
-            alert(result.message);
-        })
+  if (isSigningIn.value)
+    return
+
+  isSigningIn.value = true
+  try {
+    const result = await signInWithGoogle()
+    if (result.success)
+      router.replace(route.query.to ? String(route.query.to) : '/')
+    else if (!result.redirecting && result.message)
+      alert(result.message)
+  }
+  finally {
+    isSigningIn.value = false
+  }
 }
 </script>
 
@@ -58,8 +74,10 @@ const googleSignIn = async () => {
       variant="tonal"
       size="38"
       :color="global.name.value === 'dark' ? link.colorInDark : link.color"
+      :loading="link.id === 'google' && isSigningIn"
+      :disabled="isSigningIn"
       class="rounded"
-      @click='onSignUpWithProvider(link.id)'
+      @click="onSignUpWithProvider(link.id)"
     >
       <VIcon
         size="18"

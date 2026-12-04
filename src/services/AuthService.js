@@ -2,8 +2,10 @@ import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
   getAuth,
+  getRedirectResult,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
 } from 'firebase/auth'
 import { createUserService, getUserInfoService } from '@/services/UserService'
@@ -12,6 +14,7 @@ import { getLedgerByUserIdService } from '@/services/LedgerService'
 
 const auth = getAuth()
 const provider = new GoogleAuthProvider()
+let googleSignInPromise = null
 const userAbilities = [
   {
     action: 'manage',
@@ -49,36 +52,71 @@ export async function firebaseCreateUserWithEmailAndPassword(username,
   }
 }
 
+async function completeGoogleAuth(result) {
+  const userDataStore = useUserDataStore()
+  await createUserService(result.user)
+
+  localStorage.setItem('accessToken', JSON.stringify(result.user.accessToken))
+  const user = {
+    id: result.user.uid,
+    username: result.user?.username,
+    email: result.user.email,
+    avatar: 'avatar-1.png',
+    role: 'admin',
+  }
+
+  // existing user?
+  const userInfoResponse = await getUserInfoService(result.user.uid)
+  if (userInfoResponse.success) {
+    user.username = userInfoResponse.user.username
+    user.avatar = userInfoResponse.user.avatar ?? 'avatar-3.png'
+  }
+
+  localStorage.setItem('userAbilities', JSON.stringify(userAbilities))
+  userDataStore.updateUserProfile(user)
+
+  const ledgerResponse = await getLedgerByUserIdService(user.id)
+  userDataStore.switchLedger(ledgerResponse.ledger)
+
+  return { success: true, user }
+}
+
 // googleAuth
 export async function signInWithGoogle() {
+  if (googleSignInPromise)
+    return googleSignInPromise
+
+  googleSignInPromise = (async () => {
+    try {
+      const r = await signInWithPopup(auth, provider)
+
+      return await completeGoogleAuth(r)
+    }
+    catch (error) {
+      // Fall back to redirect when popups are blocked (common in mobile/PWA browsers)
+      if (error.code === 'auth/popup-blocked') {
+        await signInWithRedirect(auth, provider)
+
+        return { success: false, redirecting: true }
+      }
+
+      return handleFirebaseError(error)
+    }
+    finally {
+      googleSignInPromise = null
+    }
+  })()
+
+  return googleSignInPromise
+}
+
+export async function handleGoogleRedirectResult() {
   try {
-    const userDataStore = useUserDataStore()
-    const r = await signInWithPopup(auth, provider)
-    await createUserService(r.user)
+    const r = await getRedirectResult(auth)
+    if (!r)
+      return { success: false, noRedirectResult: true }
 
-    localStorage.setItem('accessToken', JSON.stringify(r.user.accessToken))
-    const user = {
-      id: r.user.uid,
-      username: r.user?.username,
-      email: r.user.email,
-      avatar: 'avatar-1.png',
-      role: 'admin',
-    }
-
-    // existing user?
-    const userInfoResponse = await getUserInfoService(r.user.uid)
-    if (userInfoResponse.success) {
-      user.username = userInfoResponse.user.username
-      user.avatar = userInfoResponse.user.avatar ?? 'avatar-3.png'
-    }
-
-    localStorage.setItem('userAbilities', JSON.stringify(userAbilities))
-    userDataStore.updateUserProfile(user)
-
-    const ledgerResponse = await getLedgerByUserIdService(user.id)
-    userDataStore.switchLedger(ledgerResponse.ledger)
-
-    return { success: true, user }
+    return await completeGoogleAuth(r)
   }
   catch (error) {
     return handleFirebaseError(error)
@@ -154,10 +192,19 @@ function handleFirebaseError(error) {
     case 'auth/invalid-credential':
       message = 'Invalid credential.'
       break
+    case 'auth/cancelled-popup-request':
+      message = 'Sign-in request was cancelled. Please tap Google sign-in once and wait for it to load.'
+      break
+    case 'auth/popup-closed-by-user':
+      message = 'Sign-in popup was closed before completing. Please try again.'
+      break
+    case 'auth/popup-blocked':
+      message = 'Sign-in popup was blocked by your browser. Please allow popups and try again.'
+      break
     default:
       message = error.message || message
       break
   }
 
-  return { success: false, message }
+  return { success: false, code: error.code, message }
 }
