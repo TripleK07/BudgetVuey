@@ -29,14 +29,19 @@ const router = createRouter({
 
 // Global navigation guard
 router.beforeEach(async (to, from, next) => {
-  const isLoggedIn = await isUserLoggedIn()
+  let isLoggedIn = false
+  try {
+    isLoggedIn = await isUserLoggedIn()
+  }
+  catch {
+    isLoggedIn = false
+  }
 
   // Check if the user is trying to access the login page
   if (isLoggedIn && to.name === 'login') {
     next({ name: 'dashboard' })
   }
   else if (!isLoggedIn && (to.name === 'login' || to.name === 'register' || to.name === 'forgot-password')) {
-    // If the user is logged in and tries to go to the login page, redirect to the home page
     next()
   }
   else if (isLoggedIn) {
@@ -45,7 +50,7 @@ router.beforeEach(async (to, from, next) => {
   }
   else {
     // If the user is not logged in, redirect to the login page
-    next({ name: 'login', query: { redirect: to.fullPath } })
+    next({ name: 'login', query: { to: to.fullPath } })
   }
 })
 
