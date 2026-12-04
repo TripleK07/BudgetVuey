@@ -47,13 +47,25 @@ export async function isUserLoggedIn() {
   const userDataStore = useUserDataStore()
 
   if (!userData.ledger?.id) {
-    const ledgerResponse = await getLedgerByUserIdService(userId)
-    userDataStore.switchLedger(ledgerResponse.ledger)
+    try {
+      const ledgerResponse = await getLedgerByUserIdService(userId)
+      if (ledgerResponse?.ledger)
+        userDataStore.switchLedger(ledgerResponse.ledger)
+    }
+    catch (error) {
+      console.error('Failed to load ledger during route guard:', error)
+    }
   }
 
   if (!userData.preferences?.id) {
-    const prefResponse = await getPreferenceByUserIdService(userId)
-    userDataStore.updatePreference(prefResponse.preference)
+    try {
+      const prefResponse = await getPreferenceByUserIdService(userId)
+      if (prefResponse?.preference)
+        userDataStore.updatePreference(prefResponse.preference)
+    }
+    catch (error) {
+      console.error('Failed to load preferences during route guard:', error)
+    }
   }
 
   return true

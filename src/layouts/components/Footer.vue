@@ -1,8 +1,12 @@
+<script setup>
+const appVersion = import.meta.env.VITE_APP_VERSION
+</script>
+
 <template>
   <div class="h-100 d-flex align-center justify-space-between">
     <!-- 👉 Footer: left content -->
     <span class="d-flex align-center">
-      V1.0.6
+      v{{ appVersion }}
       &copy;
       {{ new Date().getFullYear() }}
       Powered By <a
