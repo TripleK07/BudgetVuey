@@ -40,7 +40,7 @@ const popperContentStyles = ref({
   // strategy: 'fixed',
 })
 
-const updatePopper = async () => {
+async function updatePopper() {
   const { x, y } = await computePosition(refPopperContainer.value, refPopper.value, {
     placement: props.popperInlineEnd ? props.isRtl ? 'left-start' : 'right-start' : 'bottom-start',
     middleware: [
@@ -51,8 +51,8 @@ const updatePopper = async () => {
     // strategy: 'fixed',
   })
 
-  popperContentStyles.value.left = `${ x }px`
-  popperContentStyles.value.top = `${ y }px`
+  popperContentStyles.value.left = `${x}px`
+  popperContentStyles.value.top = `${y}px`
 }
 
 until(config.horizontalNav.type).toMatch(type => type === 'static').then(() => {
@@ -63,12 +63,12 @@ until(config.horizontalNav.type).toMatch(type => type === 'static').then(() => {
 
 const isContentShown = ref(false)
 
-const showContent = () => {
+function showContent() {
   isContentShown.value = true
   updatePopper()
 }
 
-const hideContent = () => {
+function hideContent() {
   isContentShown.value = false
 }
 

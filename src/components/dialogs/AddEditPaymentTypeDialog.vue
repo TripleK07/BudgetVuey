@@ -3,8 +3,6 @@ import { VForm } from 'vuetify/components/VForm'
 import { requiredValidator } from '@validators'
 import { deletePaymentTypeService } from '@/services/PaymentTypeService'
 
-const refPermissionForm = ref()
-
 const props = defineProps({
   paymentType: {
     type: Object,
@@ -22,13 +20,21 @@ const props = defineProps({
   },
 })
 
+const emit = defineEmits([
+  'deleted',
+  'update:isDialogVisible',
+  'update:paymentType',
+])
+
+const refPermissionForm = ref()
+
 // Local state to manage paymentType (use a copy for local mutation)
 const paymentType = ref({
   ...props.paymentType,
   is_default: Boolean(props.paymentType?.is_default),
 })
 
-const onSubmit = () => {
+function onSubmit() {
   refPermissionForm.value?.validate().then(({ valid: isValid }) => {
     if (isValid) {
       const response = {
@@ -43,33 +49,27 @@ const onSubmit = () => {
   })
 }
 
-const onDelete = async () => {
-  var response = await deletePaymentTypeService(paymentType.value.id)
-    if(response.success){
-      emit('delete:paymentType', {})
-      emit('update:isDialogVisible', false)
-    }
+async function onDelete() {
+  const response = await deletePaymentTypeService(paymentType.value.id)
+  if (response.success) {
+    emit('deleted')
+    emit('update:isDialogVisible', false)
+  }
 }
 
-const onReset = () => {
+function onReset() {
   emit('update:isDialogVisible', false)
   refPermissionForm.value?.reset()
 }
-
-const emit = defineEmits([
-  'update:isDialogVisible',
-  'update:paymentType',
-])
-
 </script>
 
 <template>
   <VDialog
-    :width="$vuetify.display.smAndDown ? 'auto' : 900"
+    width="480"
     :model-value="props.isDialogVisible"
-    @update:model-value="onReset"
     no-click-animation
     persistent
+    @update:model-value="onReset"
   >
     <!-- 👉 Dialog close btn -->
     <DialogCloseBtn @click="onReset" />
@@ -89,29 +89,30 @@ const emit = defineEmits([
             <VCol cols="12">
               <AppTextField
                 v-model="paymentType.name"
-                placeholder="Enter payment type name" 
+                placeholder="Enter payment type name"
                 :rules="[requiredValidator]"
                 autofocus
               />
             </VCol>
 
             <VCol cols="12">
-              <VSwitch
-                v-model="paymentType.is_default"
-                label="Set as default payment type"
-                color="primary"
-              />
+              <label class="d-flex align-center justify-space-between gap-3">
+                Set as default payment method
+                <BudgetSwitch v-model="paymentType.is_default" />
+              </label>
             </VCol>
           </VRow>
 
           <!-- 👉 Actions button -->
-          <div class="d-flex align-center justify-center gap-3 mt-5">
-            <VBtn type='submit'>
-              Submit
+          <div class="d-flex align-center justify-center flex-wrap gap-3 mt-5">
+            <VBtn type="submit">
+              Save
             </VBtn>
 
-            <VBtn v-if="paymentType.id!=null" 
-            color="error" @click="onDelete">
+            <VBtn
+              v-if="paymentType.id != null"
+              color="error" @click="onDelete"
+            >
               Delete
             </VBtn>
 

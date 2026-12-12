@@ -16,20 +16,20 @@ const emit = defineEmits([
   'update:permissionName',
 ])
 
-const permissionName = ref('')
+const draftName = ref('')
 
-const onReset = () => {
+function onReset() {
   emit('update:isDialogVisible', false)
-  permissionName.value = ''
+  draftName.value = ''
 }
 
-const onSubmit = () => {
+function onSubmit() {
   emit('update:isDialogVisible', false)
-  emit('update:permissionName', permissionName.value)
+  emit('update:permissionName', draftName.value)
 }
 
 watch(props, () => {
-  permissionName.value = props.permissionName
+  draftName.value = props.permissionName
 })
 </script>
 
@@ -68,7 +68,7 @@ watch(props, () => {
           <!-- 👉 Role name -->
           <div class="d-flex align-end gap-3 mb-3">
             <AppTextField
-              v-model="permissionName"
+              v-model="draftName"
               density="compact"
               label="Permission Name"
               placeholder="Enter Permission Name"

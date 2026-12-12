@@ -6,77 +6,82 @@ const router = useRouter()
 const ledgers = ref()
 const isDialogVisible = ref(false)
 const userDateStore = useUserDataStore()
-const { ledger }  = storeToRefs(userDateStore)
+const { ledger } = storeToRefs(userDateStore)
 
-const showFilterDialog = async () => {
+async function showFilterDialog() {
   await loadData()
   isDialogVisible.value = true
 }
 
-const onReset = () => {
+function onReset() {
   isDialogVisible.value = false
 }
 
-const onChosenLedger = (selectedLedger) => {
-    userDateStore.switchLedger(selectedLedger)
-    isDialogVisible.value = false
+function onChosenLedger(selectedLedger) {
+  userDateStore.switchLedger(selectedLedger)
+  isDialogVisible.value = false
 }
 
 onBeforeMount(() => {
   loadData()
 })
 
-const loadData = async () => {
-  var response = await getAllLedgerService()
-  if(response.success){
+async function loadData() {
+  const response = await getAllLedgerService()
+  if (response.success)
     ledgers.value = response.ledgers
-  }
 }
 
-const navigateToLedgerScreen = () => {
+function navigateToLedgerScreen() {
   isDialogVisible.value = false
-  router.replace("/ledger")
+  router.replace('/ledger')
 }
 </script>
 
 <template>
-    <VChip class="current-ledger truncate-text" @click="showFilterDialog">
-        <VIcon icon="fluent:folder-swap-20-regular"></VIcon> 
-        &nbsp;{{ ledger.name }}
-    </VChip>
-    <VDialog :width="$vuetify.display.smAndDown ? 'auto' : 900" :model-value="isDialogVisible"
-      @update:model-value="onReset" no-click-animation persistent>
-      <!-- 👉 Dialog close btn -->
-      <DialogCloseBtn @click="onReset" />
+  <button class="ledger-switch" @click="showFilterDialog">
+    <img src="@/assets/images/logo.svg" width="32" height="32" alt="BudgetVuey">
+    <span>{{ ledger.name }}</span><VIcon icon="tabler-chevron-down" size="16" />
+  </button>
+  <VDialog
+    width="440" :model-value="isDialogVisible"
+    no-click-animation persistent @update:model-value="onReset"
+  >
+    <!-- 👉 Dialog close btn -->
+    <DialogCloseBtn @click="onReset" />
 
-      <VCard>
-        <!-- 👉 Title -->
-        <VCardItem class="text-center">
-          <VCardTitle class="text-h4">
-            Ledgers
-          </VCardTitle>
-          <v-btn icon="mdi-plus" size="28" class="add-plus" @click="navigateToLedgerScreen()"></v-btn>
-        </VCardItem>
+    <VCard>
+      <!-- 👉 Title -->
+      <VCardItem class="text-center">
+        <VCardTitle class="text-h4">
+          Ledgers
+        </VCardTitle>
+        <v-btn icon="tabler-plus" aria-label="Manage ledgers" size="44" class="add-plus" @click="navigateToLedgerScreen()" />
+      </VCardItem>
 
-        <VCardText>
-          <VForm ref="refPermissionForm">
-            <VRow>
-              <VCol cols="12">
-                <VList class="card-list">
-                  <VListItem v-for="(ledger, index) in ledgers" :key="ledger.id">
-                    <VListItemTitle class="font-weight-medium" style="cursor:pointer; padding:10px;">
-                      <div @click="onChosenLedger(ledger)" style="min-width:200px;">{{ ledger.name }}</div>
-                    </VListItemTitle>
-                    <VDivider v-if="index < ledgers.length - 1"
-                      style="border-style: dashed;" />
-                  </VListItem>
-                </VList>
-              </VCol>
-            </VRow>
-          </VForm>
-        </VCardText>
-      </VCard>
-    </VDialog>
+      <VCardText>
+        <VForm>
+          <VRow>
+            <VCol cols="12">
+              <VList class="card-list">
+                <VListItem v-for="(item, index) in ledgers" :key="item.id" @click="onChosenLedger(item)">
+                  <VListItemTitle class="font-weight-medium" style="cursor:pointer; padding:10px;">
+                    <div style="min-width:200px;">
+                      {{ item.name }}
+                    </div>
+                  </VListItemTitle>
+                  <VDivider
+                    v-if="index < ledgers.length - 1"
+                    style="border-style: dashed;"
+                  />
+                </VListItem>
+              </VList>
+            </VCol>
+          </VRow>
+        </VForm>
+      </VCardText>
+    </VCard>
+  </VDialog>
 </template>
 
 <style lang="css" scoped>
@@ -92,5 +97,4 @@ const navigateToLedgerScreen = () => {
   right: 35px;
   position: absolute;
 }
-
 </style>

@@ -72,7 +72,7 @@ if (compAttrs.config && compAttrs.config.inline) {
   Object.assign(compAttrs, { altInputClass: 'inlinePicker' })
 }
 
-const onClear = el => {
+function onClear(el) {
   el.stopPropagation()
   nextTick(() => {
     emit('update:modelValue', '')
@@ -85,15 +85,14 @@ const vuetifyTheme = useTheme()
 const vuetifyThemesName = Object.keys(vuetifyTheme.themes.value)
 
 // Themes class added to flat-picker component for light and dark support
-const updateThemeClassInCalendar = () => {
-
+function updateThemeClassInCalendar() {
   // ℹ️ Flatpickr don't render it's instance in mobile and device simulator
   if (!refFlatPicker.value.fp.calendarContainer)
     return
-  vuetifyThemesName.forEach(t => {
-    refFlatPicker.value.fp.calendarContainer.classList.remove(`v-theme--${ t }`)
+  vuetifyThemesName.forEach((t) => {
+    refFlatPicker.value.fp.calendarContainer.classList.remove(`v-theme--${t}`)
   })
-  refFlatPicker.value.fp.calendarContainer.classList.add(`v-theme--${ vuetifyTheme.global.name.value }`)
+  refFlatPicker.value.fp.calendarContainer.classList.add(`v-theme--${vuetifyTheme.global.name.value}`)
 }
 
 watch(theme, updateThemeClassInCalendar)
@@ -101,14 +100,14 @@ onMounted(() => {
   updateThemeClassInCalendar()
 })
 
-const emitModelValue = val => {
+function emitModelValue(val) {
   emit('update:modelValue', val)
 }
 
 const elementId = computed(() => {
   const _elementIdToken = fieldProps.id || fieldProps.label
-  
-  return _elementIdToken ? `app-picker-field-${ _elementIdToken }-${ Math.random().toString(36).slice(2, 7) }` : undefined
+
+  return _elementIdToken ? `app-picker-field-${_elementIdToken}-${Math.random().toString(36).slice(2, 7)}` : undefined
 })
 </script>
 

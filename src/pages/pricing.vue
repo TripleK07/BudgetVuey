@@ -52,7 +52,7 @@ function donate() {
             <div class="d-flex flex-column align-center gap-3">
               <VAvatar
                 size="48"
-                color="warning"
+                color="primary"
                 variant="tonal"
                 rounded="lg"
               >
@@ -78,7 +78,7 @@ function donate() {
               variant="elevated"
               prepend-icon="tabler-coffee"
               :block="$vuetify.display.xs"
-              class="px-6"
+              class="px-6 coffee-action"
               @click="donate"
             >
               Buy me a coffee!
@@ -108,4 +108,9 @@ function donate() {
   max-inline-size: 620px;
   line-height: 1.7;
 }
+</style>
+
+<style scoped>
+.coffee-action, .coffee-action :deep(.v-icon) { color: rgb(var(--v-theme-primary)) !important; }
+.coffee-action { background: rgba(var(--v-theme-primary), .1); }
 </style>

@@ -3,7 +3,7 @@ import { useLayouts } from '@layouts'
 import { config } from '@layouts/config'
 import { can } from '@layouts/plugins/casl'
 
-const props = defineProps({
+defineProps({
   item: {
     type: null,
     required: true,

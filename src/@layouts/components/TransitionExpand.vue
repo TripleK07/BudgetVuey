@@ -6,7 +6,7 @@ import { Transition } from 'vue'
 export default defineComponent({
   name: 'TransitionExpand',
   setup(_, { slots }) {
-    const onEnter = element => {
+    const onEnter = (element) => {
       const width = getComputedStyle(element).width
 
       element.style.width = width
@@ -36,11 +36,11 @@ export default defineComponent({
       })
     }
 
-    const onAfterEnter = element => {
+    const onAfterEnter = (element) => {
       element.style.height = 'auto'
     }
 
-    const onLeave = element => {
+    const onLeave = (element) => {
       const height = getComputedStyle(element).height
 
       element.style.height = height

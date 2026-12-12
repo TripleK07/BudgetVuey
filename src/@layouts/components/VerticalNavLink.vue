@@ -7,7 +7,7 @@ import {
   isNavLinkActive,
 } from '@layouts/utils'
 
-const props = defineProps({
+defineProps({
   item: {
     type: null,
     required: true,

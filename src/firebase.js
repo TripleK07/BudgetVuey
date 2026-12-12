@@ -1,9 +1,10 @@
 // firebase.js
 import { initializeApp } from 'firebase/app'
 import { getFirestore } from 'firebase/firestore'
-import { getMessaging, getToken, isSupported, onMessage } from 'firebase/messaging'
+import { deleteToken, getMessaging, getToken, isSupported, onMessage } from 'firebase/messaging'
 import { getAuth, onAuthStateChanged } from 'firebase/auth'
-import { checkFcmTokensByUserIdService } from '@/services/FcmService'
+import { clearReadCache } from '@/services/ReadService'
+import { registerNotificationToken, removeNotificationToken } from '@/services/FcmService'
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -38,7 +39,7 @@ function initMessaging() {
         const messagingInstance = getMessaging(fbApp)
 
         onMessage(messagingInstance, (payload) => {
-          if (typeof Notification === 'undefined' || Notification.permission !== 'granted')
+          if (!auth.currentUser || typeof Notification === 'undefined' || Notification.permission !== 'granted')
             return
 
           const notification = payload.data
@@ -46,7 +47,7 @@ function initMessaging() {
             return
 
           const notificationOptions = {
-            ...notification,
+            body: notification.body,
             icon: '/icon.png',
           }
 
@@ -62,32 +63,48 @@ function initMessaging() {
   return messagingInitPromise
 }
 
-export const getMessagingInstance = initMessaging
+let registration
+let previousUid
 
-onAuthStateChanged(auth, async (user) => {
-  if (!user)
-    return
+async function connectNotifications(uid) {
+  const vapidKey = import.meta.env.VITE_FIREBASE_VAPID_KEY
+  if (!vapidKey || typeof Notification === 'undefined' || Notification.permission === 'denied')
+    return null
 
+  const messaging = await initMessaging()
+  if (!messaging || auth.currentUser?.uid !== uid)
+    return null
+
+  const token = await getToken(messaging, { vapidKey })
+  if (!token || auth.currentUser?.uid !== uid)
+    return null
+  await registerNotificationToken(uid, token)
+  return { uid, token, messaging }
+}
+
+export async function disconnectNotifications() {
   try {
-    if (typeof Notification === 'undefined' || Notification.permission === 'denied')
-      return
+    const device = await registration
+    if (!device)
+      return device !== false
 
-    const vapidKey = import.meta.env.VITE_FIREBASE_VAPID_KEY
-    if (!vapidKey) {
-      console.warn('Missing VITE_FIREBASE_VAPID_KEY, skipping FCM token setup.')
-
-      return
-    }
-
-    const messagingInstance = await initMessaging()
-    if (!messagingInstance)
-      return
-
-    const currentToken = await getToken(messagingInstance, { vapidKey })
-    if (currentToken)
-      await checkFcmTokensByUserIdService(user.uid, currentToken)
+    const [removed, revoked] = await Promise.allSettled([
+      removeNotificationToken(device.uid, device.token),
+      deleteToken(device.messaging),
+    ])
+    return removed.status === 'fulfilled' && revoked.status === 'fulfilled' && revoked.value
   }
-  catch (error) {
-    console.error('Error setting up FCM token:', error)
+  catch {
+    return false
   }
+}
+
+onAuthStateChanged(auth, (user) => {
+  const changed = previousUid && previousUid !== user?.uid
+  clearReadCache({ keepPreview: Boolean(user) && !changed })
+  previousUid = user?.uid
+  registration = user && connectNotifications(user.uid).catch(() => {
+    console.warn('Unable to register notifications.')
+    return false
+  })
 })

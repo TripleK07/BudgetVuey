@@ -1,6 +1,5 @@
 <script setup>
 import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
-import { VNodeRenderer } from './VNodeRenderer'
 import {
   injectionKeyIsVerticalNavHovered,
   useLayouts,
@@ -11,6 +10,7 @@ import {
   VerticalNavSectionTitle,
 } from '@layouts/components'
 import { config } from '@layouts/config'
+import { VNodeRenderer } from './VNodeRenderer'
 
 const props = defineProps({
   tag: {
@@ -50,12 +50,12 @@ const {
 
 const hideTitleAndIcon = isVerticalNavMini(windowWidth, isHovered)
 
-const resolveNavItemComponent = item => {
+function resolveNavItemComponent(item) {
   if ('heading' in item)
     return VerticalNavSectionTitle
   if ('children' in item)
     return VerticalNavGroup
-  
+
   return VerticalNavLink
 }
 
@@ -68,7 +68,7 @@ watch(() => route.name, () => {
 const isVerticalNavScrolled = ref(false)
 const updateIsVerticalNavScrolled = val => isVerticalNavScrolled.value = val
 
-const handleNavScroll = evt => {
+function handleNavScroll(evt) {
   isVerticalNavScrolled.value = evt.target.scrollTop > 0
 }
 </script>

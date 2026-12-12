@@ -29,11 +29,11 @@ watch(props, () => {
   cardDetails.value = structuredClone(toRaw(props.cardDetails))
 })
 
-const formSubmit = () => {
+function formSubmit() {
   emit('submit', cardDetails.value)
 }
 
-const dialogModelValueUpdate = val => {
+function dialogModelValueUpdate(val) {
   emit('update:isDialogVisible', val)
 }
 </script>

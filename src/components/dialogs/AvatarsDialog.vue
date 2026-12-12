@@ -6,24 +6,26 @@ const props = defineProps({
   },
 })
 
-const onChosen = (index) => {
-  emit('update:avatar', index)
-  emit('update:isDialogVisible', false)
-}
-
-const onReset = () => {
-  emit('update:isDialogVisible', false)
-}
-
 const emit = defineEmits([
   'update:isDialogVisible',
   'update:avatar',
 ])
+
+function onChosen(index) {
+  emit('update:avatar', index)
+  emit('update:isDialogVisible', false)
+}
+
+function onReset() {
+  emit('update:isDialogVisible', false)
+}
 </script>
 
 <template>
-  <VDialog :width="$vuetify.display.smAndDown ? 'auto' : 900" :model-value="props.isDialogVisible"
-    @update:model-value="onReset">
+  <VDialog
+    :width="$vuetify.display.smAndDown ? 'auto' : 900" :model-value="props.isDialogVisible"
+    @update:model-value="onReset"
+  >
     <!-- 👉 Dialog close btn -->
     <DialogCloseBtn @click="onReset" />
 
@@ -37,8 +39,8 @@ const emit = defineEmits([
 
       <VCardText class="mt-6">
         <div class="avatar-container">
-          <VAvatar v-for='avatar in 16' :key="avatar" class="avatar-list" size="60" >
-            <VImg :src="`/images/avatars/avatar-${avatar}.png`" @click="onChosen(avatar)"/>
+          <VAvatar v-for="avatar in 16" :key="avatar" class="avatar-list" size="60">
+            <VImg :src="`/images/avatars/avatar-${avatar}.png`" @click="onChosen(avatar)" />
           </VAvatar>
         </div>
       </VCardText>

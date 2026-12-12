@@ -13,6 +13,7 @@ const {
 } = useThemeConfig()
 
 const { global } = useTheme()
+const desktop = useMediaQuery('(min-width: 901px)')
 
 // ℹ️ Sync current theme with initial loader theme
 syncInitialLoaderTheme()
@@ -25,7 +26,7 @@ handleSkinChanges()
     <!-- ℹ️ This is required to set the background color of active nav link based on currently active global theme's primary -->
     <VApp :style="`--v-global-theme-primary: ${hexToRgb(global.current.value.colors.primary)}`">
       <RouterView />
-      <ScrollToTop />
+      <ScrollToTop v-if="desktop" />
     </VApp>
   </VLocaleProvider>
 </template>

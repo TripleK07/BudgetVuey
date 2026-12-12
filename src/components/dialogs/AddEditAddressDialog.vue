@@ -28,12 +28,12 @@ const emit = defineEmits([
 
 const billingAddress = ref(structuredClone(toRaw(props.billingAddress)))
 
-const resetForm = () => {
+function resetForm() {
   emit('update:isDialogVisible', false)
   billingAddress.value = structuredClone(toRaw(props.billingAddress))
 }
 
-const onFormSubmit = () => {
+function onFormSubmit() {
   emit('update:isDialogVisible', false)
   emit('submit', billingAddress.value)
 }

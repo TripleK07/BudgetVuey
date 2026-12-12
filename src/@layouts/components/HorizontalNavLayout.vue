@@ -4,7 +4,7 @@ import { HorizontalNav } from '@layouts/components'
 // import { useLayouts } from '@layouts'
 import { useLayouts } from '@layouts/composable/useLayouts'
 
-const props = defineProps({
+defineProps({
   navItems: {
     type: null,
     required: true,

@@ -1,16 +1,15 @@
 <script setup>
-import navItems from '@/navigation/vertical'
 import { useThemeConfig } from '@core/composable/useThemeConfig'
+import { VerticalNavLayout } from '@layouts'
+import navItems from '@/navigation/vertical'
 
 // Components
 import Footer from '@/layouts/components/Footer.vue'
 import NavbarThemeSwitcher from '@/layouts/components/NavbarThemeSwitcher.vue'
 import UserProfile from '@/layouts/components/UserProfile.vue'
 import Ledger from '@/views/setups/ledgers/Ledger.vue'
-import InstallMobile from '@/views/install-mobile.vue'
 
 // @layouts plugin
-import { VerticalNavLayout } from '@layouts'
 
 const { appRouteTransition, isLessThanOverlayNavBreakpoint } = useThemeConfig()
 const { width: windowWidth } = useWindowSize()
@@ -33,10 +32,10 @@ const { width: windowWidth } = useWindowSize()
           />
         </IconBtn>
 
-        <Ledger></Ledger>
-        
+        <Ledger />
+
         <VSpacer />
-        <NavbarThemeSwitcher style="margin-right:10px;"/>
+        <NavbarThemeSwitcher style="margin-right:10px;" />
         <UserProfile />
       </div>
     </template>

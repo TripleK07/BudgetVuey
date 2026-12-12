@@ -7,7 +7,7 @@ export default [
   {
     title: 'Transactions',
     to: { name: 'transaction' },
-    icon: { icon: 'tabler-receipt-2' }
+    icon: { icon: 'tabler-receipt-2' },
   },
   {
     title: 'Setups',

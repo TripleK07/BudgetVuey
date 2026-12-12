@@ -1,9 +1,8 @@
 <script setup>
 import { VForm } from 'vuetify/components/VForm'
-import { requiredValidator, positiveValueValidator } from '@validators'
+import { positiveValueValidator, requiredValidator } from '@validators'
+import { positiveAmountRule } from '@/helper/format'
 import { deleteCategoryService } from '@/services/CategoryService'
-
-const refPermissionForm = ref()
 
 const props = defineProps({
   category: {
@@ -23,13 +22,21 @@ const props = defineProps({
   },
 })
 
+const emit = defineEmits([
+  'deleted',
+  'update:isDialogVisible',
+  'update:category',
+])
+
+const refPermissionForm = ref()
+
 // Local state to manage category (use a copy for local mutation)
 const category = ref({ ...props.category })
 
-const onSubmit = () => {
+function onSubmit() {
   refPermissionForm.value?.validate().then(({ valid: isValid }) => {
     if (isValid) {
-      if (category.value.type.toLowerCase() != 'expense')
+      if (category.value.type.toLowerCase() !== 'expense')
         category.value.budget = 0
 
       const response = {
@@ -46,29 +53,25 @@ const onSubmit = () => {
   })
 }
 
-const onDelete = async () => {
-  var response = await deleteCategoryService(category.value.id)
+async function onDelete() {
+  const response = await deleteCategoryService(category.value.id)
   if (response.success) {
-    emit('delete:category', {})
+    emit('deleted')
     emit('update:isDialogVisible', false)
   }
 }
 
-const onReset = () => {
+function onReset() {
   emit('update:isDialogVisible', false)
   refPermissionForm.value?.reset()
 }
-
-const emit = defineEmits([
-  'update:isDialogVisible',
-  'update:category',
-])
-
 </script>
 
 <template>
-  <VDialog :width="$vuetify.display.smAndDown ? 'auto' : 900" :model-value="props.isDialogVisible"
-    @update:model-value="onReset">
+  <VDialog
+    width="480" :model-value="props.isDialogVisible"
+    @update:model-value="onReset"
+  >
     <!-- 👉 Dialog close btn -->
     <DialogCloseBtn @click="onReset" />
 
@@ -85,25 +88,30 @@ const emit = defineEmits([
         <VForm ref="refPermissionForm" @submit.prevent="onSubmit">
           <VRow>
             <VCol cols="12">
-              <AppTextField v-model="category.description" placeholder="Enter category description"
-                :rules="[requiredValidator]" autofocus />
+              <AppTextField
+                v-model="category.description" placeholder="Enter category description"
+                :rules="[requiredValidator]" autofocus
+              />
             </VCol>
 
             <VCol cols="12">
-              <AppSelect v-model="category.type" :items="['Expense', 'Income']" :rules="[requiredValidator]"
-                class="text-capitalize" placeholder="Choose category type" />
+              <AppSelect
+                v-model="category.type" :items="['Expense', 'Income']" :rules="[requiredValidator]"
+                class="text-capitalize" placeholder="Choose category type"
+              />
             </Vcol>
 
-            <VCol cols="12" v-if="category.type?.toLowerCase() == 'expense'">
-              <VTextField v-model="category.budget" type="number"
-                :rules="[requiredValidator, positiveValueValidator]" label="Budget of the category" />
+            <VCol v-if="category.type?.toLowerCase() === 'expense'" cols="12">
+              <VTextField
+                v-model="category.budget" type="number" min="0" :rules="[requiredValidator, positiveValueValidator, positiveAmountRule]" label="Budget of the category"
+              />
             </VCol>
           </VRow>
 
           <!-- 👉 Actions button -->
-          <div class="d-flex align-center justify-center gap-3 mt-5">
-            <VBtn type='submit'>
-              Submit
+          <div class="d-flex align-center justify-center flex-wrap gap-3 mt-5">
+            <VBtn type="submit">
+              Save
             </VBtn>
 
             <VBtn v-if="category.id != null" color="error" @click="onDelete">

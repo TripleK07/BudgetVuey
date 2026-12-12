@@ -21,7 +21,6 @@ export default defineComponent({
     const isLayoutOverlayVisible = ref(false)
     const toggleIsOverlayNavActive = useToggle(isOverlayNavActive)
 
-
     // ℹ️ This is alternative to below two commented watcher
     // We want to show overlay if overlay nav is visible and want to hide overlay if overlay is hidden and vice versa.
     syncRef(isOverlayNavActive, isLayoutOverlayVisible)
@@ -35,25 +34,23 @@ export default defineComponent({
     //   if (!value) isOverlayNavActive.value = false
     // })
     // ℹ️ Hide overlay if user open overlay nav in <md and increase the window width without closing overlay nav
-    watch(windowWidth, value => {
+    watch(windowWidth, (value) => {
       if (!isLessThanOverlayNavBreakpoint.value(value) && isLayoutOverlayVisible.value)
         isLayoutOverlayVisible.value = false
     })
 
     const router = useRouter()
     const shallShowPageLoading = ref(false)
-    
+
     return () => {
       const verticalNavAttrs = toRef(props, 'verticalNavAttrs')
       const { wrapper: verticalNavWrapper, wrapperProps: verticalNavWrapperProps, ...additionalVerticalNavAttrs } = verticalNavAttrs.value
-
 
       // 👉 Vertical nav
       const verticalNav = h(VerticalNav, { isOverlayNavActive: isOverlayNavActive.value, toggleIsOverlayNavActive, navItems: props.navItems, ...additionalVerticalNavAttrs }, {
         'nav-header': () => slots['vertical-nav-header']?.(),
         'before-nav-items': () => slots['before-vertical-nav-items']?.(),
       })
-
 
       // 👉 Navbar
       const navbar = h('header', { class: ['layout-navbar', { 'navbar-blur': isNavbarBlurEnabled.value }] }, [
@@ -62,30 +59,25 @@ export default defineComponent({
         })),
       ])
 
-
       // 👉 Content area
       let mainChildren = slots.default?.()
 
       // 💡 Only show loading and attach `beforeEach` & `afterEach` hooks if `content-loading` slot is used
       if (slots['content-loading']) {
         router.beforeEach(() => {
-          console.info('setting to true')
           shallShowPageLoading.value = true
         })
         router.afterEach(() => {
-          console.info('setting to false')
           shallShowPageLoading.value = false
         })
         mainChildren = shallShowPageLoading.value ? slots['content-loading']?.() : slots.default?.()
       }
       const main = h('main', { class: 'layout-page-content' }, h('div', { class: 'page-content-container' }, mainChildren))
 
-
       // 👉 Footer
       const footer = h('footer', { class: 'layout-footer' }, [
         h('div', { class: 'footer-content-container' }, slots.footer?.()),
       ])
-
 
       // 👉 Overlay
       const layoutOverlay = h('div', {

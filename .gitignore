@@ -128,3 +128,16 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+
+.taste-skill/
+
+# Local configuration and machine metadata
+.DS_Store
+.env.*
+!.env.example
+.firebase/
+.runtimeconfig.json
+*firebase-adminsdk*.json
+*serviceAccountKey*.json
+*.p12
+*.pem

@@ -38,17 +38,17 @@ watch(props, () => {
   userData.value = structuredClone(toRaw(props.userData))
 })
 
-const onFormSubmit = () => {
+function onFormSubmit() {
   emit('update:isDialogVisible', false)
   emit('submit', userData.value)
 }
 
-const onFormReset = () => {
+function onFormReset() {
   userData.value = structuredClone(toRaw(props.userData))
   emit('update:isDialogVisible', false)
 }
 
-const dialogModelValueUpdate = val => {
+function dialogModelValueUpdate(val) {
   emit('update:isDialogVisible', val)
 }
 </script>

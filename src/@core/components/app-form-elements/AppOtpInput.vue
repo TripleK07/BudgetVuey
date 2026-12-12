@@ -21,8 +21,7 @@ digits.value = props.default.split('')
 
 const defaultStyle = { style: 'max-width: 54px; text-align: center;' }
 
-// eslint-disable-next-line sonarjs/cognitive-complexity
-const handleKeyDown = (event, index) => {
+function handleKeyDown(event, index) {
   if (event.code !== 'Tab' && event.code !== 'ArrowRight' && event.code !== 'ArrowLeft')
     event.preventDefault()
   if (event.code === 'Backspace') {

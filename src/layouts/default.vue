@@ -1,33 +1,108 @@
 <script setup>
-import { useSkins } from '@core/composable/useSkins'
-import { useThemeConfig } from '@core/composable/useThemeConfig'
+import NavbarThemeSwitcher from './components/NavbarThemeSwitcher.vue'
+import UserProfile from './components/UserProfile.vue'
+import { useUserDataStore } from '@/stores/userDataStore'
+import { useTransactionDataStore } from '@/stores/transactionDataStore'
+import Ledger from '@/views/setups/ledgers/Ledger.vue'
 
-// @layouts plugin
-import { AppContentLayoutNav } from '@layouts/enums'
-
-const DefaultLayoutWithHorizontalNav = defineAsyncComponent(() => import('./components/DefaultLayoutWithHorizontalNav.vue'))
-const DefaultLayoutWithVerticalNav = defineAsyncComponent(() => import('./components/DefaultLayoutWithVerticalNav.vue'))
-const { width: windowWidth } = useWindowSize()
-const { appContentLayoutNav, switchToVerticalNavOnLtOverlayNavBreakpoint } = useThemeConfig()
-
-// Remove below composable usage if you are not using horizontal nav layout in your app
-switchToVerticalNavOnLtOverlayNavBreakpoint(windowWidth)
-
-const { layoutAttrs, injectSkinClasses } = useSkins()
-
-injectSkinClasses()
+const user = useUserDataStore()
+const history = useTransactionDataStore()
+const links = [
+  ['/dashboard', 'Overview', 'layout-dashboard'],
+  ['/transaction', 'Transactions', 'receipt'],
+  ['/setups/budget', 'Budgets', 'pig-money'],
+  ['/setups/category', 'Categories', 'tags'],
+  ['/setups/payment-type', 'Payment Methods', 'credit-card'],
+  ['/ledger', 'Ledgers', 'books'],
+  ['/setting', 'Settings', 'settings'],
+]
+const route = useRoute()
+const editor = ref(null)
+const notice = ref('')
+const showNotice = ref(false)
+function edit(item = {}) {
+  editor.value = { date: new Date(), amount: '', description: '', remark: '', ...item }
+}
+provide('editTransaction', edit)
+function completed(action, date) {
+  editor.value = null
+  history.triggerRefresh()
+  notice.value = `Transaction ${action} · ${user.ledger.name}`
+  const { from, to } = history.filter
+  if (route.name === 'transaction' && action === 'saved' && (date < new Date(from) || date > new Date(to)))
+    notice.value += ' · Outside the selected dates'
+  showNotice.value = true
+}
+watch(() => user.ledger.id, () => {
+  editor.value = null
+})
+const mobile = [links[0], links[1], null, links[2]]
+const moreLinks = links.slice(3)
+const moreActive = computed(() => moreLinks.some(([path]) => route.path === path))
 </script>
 
 <template>
-  <template v-if="appContentLayoutNav === AppContentLayoutNav.Vertical">
-    <DefaultLayoutWithVerticalNav v-bind="layoutAttrs" />
-  </template>
-  <template v-else>
-    <DefaultLayoutWithHorizontalNav v-bind="layoutAttrs" />
-  </template>
+  <div class="book">
+    <a class="skip" href="#content">Skip to content</a>
+    <aside>
+      <RouterLink to="/dashboard" class="brand">
+        <img src="@/assets/images/logo.svg" width="36" height="36" alt=""> BudgetVuey
+      </RouterLink>
+      <nav aria-label="Main">
+        <RouterLink v-for="[path, label, icon] in links" :key="path" :to="path">
+          <VIcon :icon="`tabler-${icon}`" />{{ label }}
+        </RouterLink>
+      </nav>
+    </aside>
+    <div class="workspace">
+      <header>
+        <Ledger />
+        <div class="tools">
+          <button class="action desktop" @click="edit()">
+            <VIcon icon="tabler-plus" />Add Transaction
+          </button>
+          <NavbarThemeSwitcher />
+          <UserProfile />
+        </div>
+      </header>
+      <main id="content" tabindex="-1">
+        <RouterView />
+      </main>
+    </div>
+    <nav class="dock" aria-label="Mobile">
+      <template v-for="(link, i) in mobile" :key="i">
+        <RouterLink v-if="link" :to="link[0]">
+          <VIcon :icon="`tabler-${link[2]}`" />{{ i === 1 ? 'History' : link[1] }}
+        </RouterLink>
+        <button v-else class="action" aria-label="Add transaction" @click="edit()">
+          <VIcon icon="tabler-plus" size="26" />
+        </button>
+      </template>
+      <VMenu location="top end" :offset="8" min-width="232">
+        <template #activator="{ props }">
+          <button
+            v-bind="props"
+            type="button"
+            class="dock-more"
+            :class="{ active: moreActive }"
+          >
+            <VIcon icon="tabler-dots" />More
+          </button>
+        </template>
+        <VList aria-label="More destinations" class="more-menu">
+          <VListItem
+            v-for="[path, label, icon] in moreLinks"
+            :key="path"
+            :to="path"
+            :prepend-icon="`tabler-${icon}`"
+            :title="label"
+          />
+        </VList>
+      </VMenu>
+    </nav>
+    <AddEditTransactionDialog v-if="editor" :transaction="editor" @close="editor = null" @completed="completed" />
+    <AppNotice v-model="showNotice">
+      {{ notice }}
+    </AppNotice>
+  </div>
 </template>
-
-<style lang="scss">
-// As we are using `layouts` plugin we need its styles to be imported
-@use "@layouts/styles/default-layout";
-</style>

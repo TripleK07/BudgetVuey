@@ -1,310 +1,319 @@
 <script setup>
-import { VForm } from 'vuetify/components/VForm'
-import { requiredValidator, positiveValueValidator } from '@validators'
+import { useOnline } from '@vueuse/core'
 import { getAllCategoriesService } from '@/services/CategoryService'
 import { getAllPaymentTypesService } from '@/services/PaymentTypeService'
-import { deleteTransactionService, getTotalAmtByCategory } from '@/services/TransactionService'
-import { formattedMoney } from '@/helper/format.js'
-import { getStartAndEndOfMonth } from '@/helper/utils.js'
-import { defineEmits } from 'vue';
+import {
+  deleteTransactionService,
+  getTotalAmtByCategory,
+  upsertTransactionService,
+} from '@/services/TransactionService'
+import { formattedMoney, positiveAmountRule } from '@/helper/format'
+import { getStartAndEndOfMonth } from '@/helper/utils'
+import { useUserDataStore } from '@/stores/userDataStore'
 
-const refPermissionForm = ref()
+const props = defineProps({ transaction: { type: Object, required: true } })
+const emit = defineEmits(['close', 'completed'])
+const user = useUserDataStore()
+const original = props.transaction
+function isoDay(d) {
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, '0'),
+    String(d.getDate()).padStart(2, '0'),
+  ].join('-')
+}
+const draft = reactive({
+  category_id: '',
+  payment_type_id: '',
+  ...original,
+  day: isoDay(original.date),
+})
+const type = ref(original.category_type || 'Expense')
+const isExpense = computed(() => type.value === 'Expense')
 const categories = ref([])
-const paymentTypes = ref([])
-const limitToSpend = ref(0)
-const categorySpent = ref(0)
-const isBudgetLoading = ref(false)
-let budgetRequestId = 0
+const availableCategories = computed(() => categories.value.filter(c => c.type === type.value))
+const payments = ref([])
+const loading = ref(true)
+const online = useOnline()
+const saving = ref(false)
+const error = ref('')
+const confirmDelete = ref(false)
+const category = computed(() =>
+  categories.value.find(c => c.id === draft.category_id && c.type === type.value),
+)
+const payment = computed(() => payments.value.find(p => p.id === draft.payment_type_id))
+const date = computed(() =>
+  draft.day === isoDay(original.date) ? original.date : new Date(`${draft.day}T00:00:00`),
+)
+const guidance = ref('')
+const categoriesReady = ref(false)
+const methodsReady = ref(false)
+const loadingMethods = ref(false)
+const validSetup = computed(() => categoriesReady.value && (!isExpense.value || methodsReady.value))
+const busy = computed(() => loading.value || (isExpense.value && loadingMethods.value))
 
-const props = defineProps({
-  transaction: {
-    type: Object,
-    required: false,
-    default: () => ({
-      id: null,
-      description: '',
-      date: new Date(),
-      amount: 0,
-      payment_type_id: null,
-      payment_type_name: null,
-      category_id: null,
-      category_description: '',
-      category_type: '',
-      mode: 'Add New',
-      remark: ''
-    }),
-  },
-  isDialogVisible: {
-    type: Boolean,
-    required: true,
-  },
+function selectType(kind) {
+  if (type.value === kind)
+    return
+
+  draft.category_id = ''
+  type.value = kind
+}
+
+async function loadCategories() {
+  loading.value = true
+  const result = await getAllCategoriesService()
+  if (result?.success) {
+    categories.value = result.categories
+    categoriesReady.value = true
+  }
+  loading.value = false
+}
+
+async function loadMethods() {
+  if (!isExpense.value || methodsReady.value || loadingMethods.value)
+    return
+  loadingMethods.value = true
+  const result = await getAllPaymentTypesService()
+  if (result?.success) {
+    payments.value = result.PaymentTypes
+    if (!draft.payment_type_id || original.category_type === 'Income')
+      draft.payment_type_id = payments.value.find(p => p.is_default)?.id ?? ''
+    methodsReady.value = true
+  }
+  loadingMethods.value = false
+}
+
+function setup() {
+  if (!categoriesReady.value)
+    loadCategories()
+  loadMethods()
+}
+setup()
+watch(type, () => {
+  error.value = ''
+  loadMethods()
 })
-
-onBeforeMount(() => {
-  loadData()
-});
-
-const loadData = async () => {
-  const [categoriesResponse, paymentTypesResponse] = await Promise.all([
-    getAllCategoriesService(),
-    getAllPaymentTypesService(),
-  ])
-
-  if (categoriesResponse?.success) {
-    categories.value = categoriesResponse.categories
-  }
-
-  if (paymentTypesResponse?.success) {
-    paymentTypes.value = paymentTypesResponse.PaymentTypes
-
-    if (!transaction.value.id && !transaction.value.payment_type_id) {
-      const defaultPaymentType = paymentTypes.value.find(type => type.is_default)
-      if (defaultPaymentType) {
-        transaction.value.payment_type_id = defaultPaymentType.id
-        transaction.value.payment_type_name = defaultPaymentType.name
-      }
-    }
-  }
-}
-
-// Local state to manage transaction (use a copy for local mutation)
-const transaction = ref({ ...props.transaction })
-
-const onSubmit = () => {
-  refPermissionForm.value?.validate().then(({ valid: isValid }) => {
-    if (isValid) {
-      var selectedCategory = categories.value.find(category => category.id === transaction.value.category_id)
-      var selectedPaymentType = paymentTypes.value.find(type => type.id === transaction.value.payment_type_id)
-
-      const response = {
-        id: transaction.value.id,
-        description: transaction.value.description,
-        date: new Date(transaction.value.date),
-        amount: Number(transaction.value.amount),
-        payment_type_id: transaction.value.payment_type_id,
-        payment_type_name: selectedPaymentType.name,
-        category_id: selectedCategory.id,
-        category_description: selectedCategory.description,
-        category_type: selectedCategory.type,
-        remark: transaction.value.remark,
-      }
-      emit('update:transaction', response)
-    }
-  })
-}
-
-const onDelete = async () => {
-  var response = await deleteTransactionService(transaction.value.id)
-  if (response.success) {
-    emit('delete:transaction', {})
-    emit('update:isDialogVisible', false)
-  }
-}
-
-const onReset = () => {
-  emit('update:isDialogVisible', false)
-  refPermissionForm.value?.reset()
-}
-
-const emit = defineEmits([
-  'delete:transaction',
-  'update:isDialogVisible',
-  'update:transaction',
-])
-
-const RmainingMessage = ref({
-  msg: 'Select category to view budget.',
-  icon: 'tabler-pig-money',
-  color: 'rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity))'
-})
-
-function updateRemainingMessage() {
-  if (!transaction.value.category_id || !Array.isArray(categories.value)) {
-    RmainingMessage.value = {
-      msg: "Select category to view budget.",
-      icon: "tabler-pig-money",
-      color: "rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity))",
-    }
-    return
-  }
-
-  const selectedCategory = categories.value.find((category) => category.id === transaction.value.category_id)
-  if (!selectedCategory) {
-    RmainingMessage.value = {
-      msg: "Select category to view budget.",
-      icon: "tabler-pig-money",
-      color: "rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity))",
-    }
-    return
-  }
-
-  if (selectedCategory.type.toLowerCase() !== "expense") {
-    RmainingMessage.value = {
-      msg: "Budget guidance applies to expense categories only.",
-      icon: "tabler-info-circle-filled",
-      color: "rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity))",
-    }
-    return
-  }
-
-  if (selectedCategory.budget <= 0) {
-    RmainingMessage.value = {
-      msg: "No budget defined.",
-      icon: "tabler-pig-money",
-      color: "rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity))",
-    }
-    return
-  }
-
-  limitToSpend.value = selectedCategory.budget - categorySpent.value - Number(transaction.value.amount || 0)
-  if (limitToSpend.value >= 0) {
-    RmainingMessage.value = {
-      msg: "Remain $" + formattedMoney(Math.abs(limitToSpend.value)),
-      icon: "tabler-circle-check-filled",
-      color: "green",
-    }
-    return
-  }
-
-  RmainingMessage.value = {
-    msg: "Overspent $" + formattedMoney(Math.abs(limitToSpend.value)),
-    icon: "tabler-alert-circle-filled",
-    color: "red",
-  }
-}
-
-const fetchCategorySpend = async () => {
-  if (!transaction.value.category_id || !Array.isArray(categories.value)) {
-    categorySpent.value = 0
-    updateRemainingMessage()
-    return
-  }
-
-  const selectedCategory = categories.value.find((category) => category.id === transaction.value.category_id)
-  if (!selectedCategory || selectedCategory.type.toLowerCase() !== "expense" || selectedCategory.budget <= 0) {
-    categorySpent.value = 0
-    updateRemainingMessage()
-    return
-  }
-
-  const requestId = ++budgetRequestId
-  isBudgetLoading.value = true
-  const filteredDate = getStartAndEndOfMonth(new Date(transaction.value.date))
-  const response = await getTotalAmtByCategory(filteredDate.from, filteredDate.to)
-  if (requestId !== budgetRequestId) {
-    return
-  }
-
-  categorySpent.value = response.success
-    ? (response.transactionByCategory[selectedCategory.description] ?? 0)
-    : 0
-  isBudgetLoading.value = false
-  updateRemainingMessage()
-}
-
+const spent = ref(null)
 watch(
-  () => [transaction.value.category_id, transaction.value.date, categories.value.length],
-  fetchCategorySpend,
-  { immediate: true }
-)
-
-watch(
-  () => props.transaction,
-  (nextTransaction) => {
-    transaction.value = { ...nextTransaction }
-    updateRemainingMessage()
+  [category, date],
+  async ([c, d], _, cleanup) => {
+    let stale = false
+    cleanup(() => {
+      stale = true
+    })
+    spent.value = null
+    guidance.value = ''
+    if (!c || c.type !== 'Expense' || !c.budget || !Number.isFinite(d.getTime()))
+      return
+    const { from, to } = getStartAndEndOfMonth(d)
+    const result = await getTotalAmtByCategory(from, to)
+    if (stale)
+      return
+    if (!result.success) {
+      guidance.value = 'Category spending is unavailable.'
+      return
+    }
+    const included
+      = original.id
+      && original.category_description === c.description
+      && original.date >= from
+      && original.date <= to
+    spent.value
+      = (result.transactionByCategory[c.description] ?? 0) - (included ? Number(original.amount) : 0)
   },
-  { immediate: true }
+  { immediate: true },
 )
-
-watch(
-  () => transaction.value.amount,
-  updateRemainingMessage
-)
+const left = computed(() => category.value?.budget - spent.value - Number(draft.amount || 0))
+function warn(event) {
+  if (saving.value) {
+    event.preventDefault()
+    event.returnValue = ''
+  }
+}
+useEventListener(window, 'beforeunload', warn)
+async function commit(remove = false) {
+  if (saving.value || !online.value)
+    return
+  if (!remove && (!category.value || (isExpense.value && !payment.value))) {
+    error.value = isExpense.value
+      ? 'Choose a category and payment method.'
+      : 'Choose an income category.'
+    return
+  }
+  saving.value = true
+  error.value = ''
+  try {
+    const result = remove
+      ? await deleteTransactionService(original.id)
+      : await upsertTransactionService({
+        id: original.id ?? null,
+        amount: Number(draft.amount),
+        date: date.value,
+        description: draft.description.trim(),
+        remark: draft.remark ?? '',
+        category_id: category.value.id,
+        category_type: category.value.type,
+        category_description: category.value.description,
+        ...(isExpense.value && {
+          payment_type_id: payment.value.id,
+          payment_type_name: payment.value.name,
+        }),
+      })
+    if (!result?.success)
+      throw new Error('Transaction request failed')
+    emit('completed', remove ? 'deleted' : 'saved', date.value)
+  }
+  catch {
+    error.value = remove
+      ? 'Couldn’t delete this transaction. Try again.'
+      : 'Couldn’t save. Check your connection and try again.'
+  }
+  finally {
+    saving.value = false
+  }
+}
 </script>
 
 <template>
-  <VDialog :width="$vuetify.display.smAndDown ? 'auto' : 900" :model-value="props.isDialogVisible"
-    @update:model-value="onReset" no-click-animation persistent>
-    <!-- 👉 Dialog close btn -->
-    <DialogCloseBtn @click="onReset" />
-
-    <VCard>
-      <!-- 👉 Title -->
-      <VCardItem class="text-center">
-        <VCardTitle class="text-h4">
-          {{ props.transaction.mode }} Transaction
-        </VCardTitle>
-      </VCardItem>
-
-      <VCardText>
-        <!-- 👉 Form -->
-        <VForm ref="refPermissionForm" @submit.prevent="onSubmit">
-          <VRow>
-            <VCol cols="12">
-              <AppTextField v-model="transaction.description" placeholder="Enter transaction description"
-                :rules="[requiredValidator]" autofocus />
-            </VCol>
-
-            <VCol cols="12">
-              <AppDateTimePicker v-model="transaction.date" :rules="[requiredValidator]"
-                :config="{ dateFormat: 'M j, Y' }" />
-            </VCol>
-
-            <VCol cols="12">
-              <AppSelect v-model="transaction.category_id" :items="categories" item-value="id" item-title="description"
-                :rules="[requiredValidator]" placeholder="Choose category" />
-              <span>
-                <VIcon size="18" 
-                  :icon="RmainingMessage.icon" 
-                  style="margin-top: -4px;"
-                  :style="{ color:RmainingMessage.color }" />
-                <v-label 
-                  style="font-size: 0.9rem;"
-                  :style="{ color:RmainingMessage.color, padding: '2px 0px 0px 2px' }"> {{ RmainingMessage.msg }}
-                </v-label>
-                <VProgressCircular v-if="isBudgetLoading" size="14" width="2" indeterminate class="ml-1" />
-              </span>
-            </VCol>
-            <VCol cols="12">
-              <VTextField v-model="transaction.amount" type="number"
-                :rules="[requiredValidator, positiveValueValidator]" label="Amount" />
-            </VCol>
-
-            <VCol cols="12">
-              <AppSelect v-model="transaction.payment_type_id" :items="paymentTypes" item-value="id" item-title="name"
-                :rules="[requiredValidator]" placeholder="Choose paid method" />
-            </Vcol>
-
-            <VCol cols="12">
-              <AppTextarea v-model="transaction.remark" placeholder="Enter extra information" auto-grow />
-            </VCol>
-
-          </VRow>
-
-          <!-- 👉 Actions button -->
-          <div class="d-flex align-center justify-center gap-3 mt-5">
-            <VBtn type='submit'>
-              Submit
-            </VBtn>
-
-            <VBtn v-if="transaction.id != null" color="error" @click="onDelete">
-              Delete
-            </VBtn>
-
-            <VBtn color="secondary" variant="tonal" @click="onReset">
+  <VDialog
+    :model-value="true"
+    persistent
+    :fullscreen="$vuetify.display.width <= 900"
+    :width="$vuetify.display.width <= 900 ? '100%' : 490"
+    location="right"
+    aria-labelledby="editor-title"
+    @keydown.esc="!saving && emit('close')"
+  >
+    <form class="editor" @submit.prevent="!confirmDelete && commit()">
+      <div class="between">
+        <h2 id="editor-title">
+          {{ original.id ? 'Edit Transaction' : 'Add Transaction' }}
+        </h2>
+        <button type="button" aria-label="Close" :disabled="saving" @click="emit('close')">
+          <VIcon icon="tabler-x" />
+        </button>
+      </div>
+      <small>Ledger · {{ user.ledger.name }}</small>
+      <fieldset :disabled="saving || confirmDelete">
+        <div class="switcher">
+          <button
+            v-for="kind in ['Expense', 'Income']"
+            :key="kind"
+            type="button"
+            :aria-pressed="type === kind"
+            @click="selectType(kind)"
+          >
+            {{ kind }}
+          </button>
+        </div>
+        <label>
+          Amount
+          <input
+            v-model.number="draft.amount"
+            :autofocus="$vuetify.display.width > 900"
+            type="number"
+            inputmode="decimal"
+            required
+            min="0.00000001"
+            :rules="[positiveAmountRule]"
+            step="any"
+            placeholder="0.00"
+          >
+        </label>
+        <label>
+          Description
+          <input v-model="draft.description" required pattern=".*\S.*">
+        </label>
+        <VProgressLinear v-if="busy" indeterminate />
+        <button v-else-if="!validSetup" type="button" class="link" @click="setup">
+          {{ categoriesReady ? 'Retry loading payment methods' : 'Retry loading categories' }}
+        </button>
+        <AppSelect
+          v-if="$vuetify.display.width > 900"
+          :model-value="draft.category_id || null"
+          label="Category"
+          placeholder="Choose a category"
+          :items="availableCategories"
+          item-title="description"
+          item-value="id"
+          :disabled="saving || confirmDelete || !categoriesReady"
+          hide-details
+          @update:model-value="draft.category_id = $event"
+        />
+        <label v-else>
+          Category
+          <select v-model="draft.category_id" required>
+            <option disabled value="">Choose a category</option>
+            <option v-for="c in availableCategories" :key="c.id" :value="c.id">
+              {{ c.description }}
+            </option>
+          </select>
+        </label>
+        <small v-if="spent !== null" :class="left < 0 ? 'cost' : 'gain'">
+          {{ formattedMoney(Math.abs(left)) }} {{ left < 0 ? 'over' : 'left in' }} this category’s
+          monthly budget
+        </small>
+        <small v-else-if="guidance">{{ guidance }}</small>
+        <AppSelect
+          v-if="isExpense && $vuetify.display.width > 900"
+          :model-value="draft.payment_type_id || null"
+          label="Payment method"
+          placeholder="Choose a payment method"
+          :items="payments"
+          item-title="name"
+          item-value="id"
+          :disabled="saving || confirmDelete || !methodsReady"
+          hide-details
+          @update:model-value="draft.payment_type_id = $event"
+        />
+        <label v-else-if="isExpense">
+          Payment method
+          <select v-model="draft.payment_type_id" required>
+            <option disabled value="">Choose a payment method</option>
+            <option v-for="p in payments" :key="p.id" :value="p.id">{{ p.name }}</option>
+          </select>
+        </label>
+        <p v-if="categoriesReady && !availableCategories.length">
+          Add an {{ type.toLowerCase() }} category from the account menu first.
+        </p>
+        <p v-if="isExpense && methodsReady && !payments.length">
+          Add a payment method from the account menu first.
+        </p>
+        <label>
+          Date
+          <input v-model="draft.day" type="date" required>
+        </label>
+        <details :open="!!original.remark">
+          <summary>Note (optional)</summary>
+          <textarea v-model="draft.remark" aria-label="Note" />
+        </details>
+        <button v-if="original.id" type="button" class="cost" @click="confirmDelete = true">
+          Delete transaction
+        </button>
+      </fieldset>
+      <footer>
+        <p v-if="!online" role="status">
+          {{ saving ? 'Waiting for confirmation. Keep this screen open.' : 'Reconnect to save or delete transactions.' }}
+        </p>
+        <p v-if="error" role="alert" class="cost">
+          {{ error }}
+        </p>
+        <template v-if="confirmDelete">
+          <p>Delete this transaction permanently?</p>
+          <div class="between">
+            <button type="button" :disabled="saving" @click="confirmDelete = false">
               Cancel
-            </VBtn>
+            </button>
+            <button type="button" class="action danger" :disabled="saving || !online" @click="commit(true)">
+              {{ saving ? 'Deleting…' : 'Delete transaction' }}
+            </button>
           </div>
-        </VForm>
-      </VCardText>
-    </VCard>
+        </template>
+        <button v-else class="action" :disabled="saving || !online || !validSetup" type="submit">
+          {{ saving ? 'Saving…' : 'Save transaction' }}
+        </button>
+      </footer>
+    </form>
   </VDialog>
 </template>
-
-<style scope>
-.limit-to-spend {
-  color: 'red';
-  padding-top: 2px;
-}
-</style>
