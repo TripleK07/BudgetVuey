@@ -34,18 +34,18 @@ const isVerticalNavHovered = inject(injectionKeyIsVerticalNavHovered, ref(false)
 const isGroupActive = ref(false)
 const isGroupOpen = ref(false)
 
-const isAnyChildOpen = children => {
-  return children.some(child => {
+function isAnyChildOpen(children) {
+  return children.some((child) => {
     let result = openGroups.value.includes(child.title)
     if ('children' in child)
       result = isAnyChildOpen(child.children) || result
-    
+
     return result
   })
 }
 
-const collapseChildren = children => {
-  children.forEach(child => {
+function collapseChildren(children) {
+  children.forEach((child) => {
     if ('children' in child)
       collapseChildren(child.children)
     openGroups.value = openGroups.value.filter(group => group !== child.title)
@@ -59,21 +59,20 @@ watch(() => route.path, () => {
   isGroupOpen.value = isActive && !isVerticalNavMini(windowWidth, isVerticalNavHovered).value
   isGroupActive.value = isActive
 }, { immediate: true })
-watch(isGroupOpen, val => {
-
+watch(isGroupOpen, (val) => {
   // Find group index for adding/removing group from openGroups array
   const grpIndex = openGroups.value.indexOf(props.item.title)
 
   // If group is opened => Add it to `openGroups` array
   if (val && grpIndex === -1) {
     openGroups.value.push(props.item.title)
-  } else if (!val && grpIndex !== -1) {
+  }
+  else if (!val && grpIndex !== -1) {
     openGroups.value.splice(grpIndex, 1)
     collapseChildren(props.item.children)
   }
 }, { immediate: true })
-watch(openGroups, val => {
-
+watch(openGroups, (val) => {
   // Prevent closing recently opened inactive group.
   const lastOpenedGroup = val.at(-1)
   if (lastOpenedGroup === props.item.title)
@@ -92,7 +91,7 @@ watch(openGroups, val => {
 }, { deep: true })
 
 // ℹ️ Previously instead of below watcher we were using two individual watcher for `isVerticalNavHovered`, `isVerticalNavCollapsed` & `isLessThanOverlayNavBreakpoint`
-watch(isVerticalNavMini(windowWidth, isVerticalNavHovered), val => {
+watch(isVerticalNavMini(windowWidth, isVerticalNavHovered), (val) => {
   isGroupOpen.value = val ? false : isGroupActive.value
 })
 </script>

@@ -1,35 +1,35 @@
 <script setup>
-import { upsertCategoryService, getAllCategoriesService } from "@/services/CategoryService"
-import { formattedDate, formattedMoney } from '@/helper/format.js'
+import { getAllCategoriesService, upsertCategoryService } from '@/services/CategoryService'
+import { formattedMoney } from '@/helper/format.js'
 import { useUserDataStore } from '@/stores/userDataStore'
 
 const userStore = useUserDataStore()
 
-const categories = ref();
-const category = ref();
+const categories = ref()
+const category = ref()
 const isVisibleEditDialog = ref(false)
 
 watch(userStore.ledger, () => {
   loadData()
-}, { deep: true });
+}, { deep: true })
 
 onBeforeMount(() => {
   loadData()
 })
 
-const showCategoryDialog = (item) => {
-  isVisibleEditDialog.value = true;
-  
-  if(item){
+function showCategoryDialog(item) {
+  isVisibleEditDialog.value = true
+
+  if (item) {
     category.value = {
       id: item.id,
       description: item.description,
       budget: Number(item.budget),
       type: item.type,
-      mode: 'Edit'
-    } 
+      mode: 'Edit',
+    }
   }
-  else{
+  else {
     category.value = {
       id: null,
       description: '',
@@ -40,65 +40,67 @@ const showCategoryDialog = (item) => {
   }
 }
 
-const loadData = async () => {
-  var response = await getAllCategoriesService()
-  if (response.success) {
+async function loadData() {
+  const response = await getAllCategoriesService()
+  if (response.success)
     categories.value = response.categories
-  }
 }
 
-const updatecategory = async (newCategory) => {
-  await upsertCategoryService(newCategory).then(r => loadData())
+async function updatecategory(newCategory) {
+  await upsertCategoryService(newCategory).then(loadData)
 }
 </script>
 
 <template>
- 
   <VCard title="Categories" subtitle="Organize your categories for better insights.">
     <template #append>
       <div class="mt-n2">
-        <v-btn icon="mdi-plus" size="28" @click="showCategoryDialog()"></v-btn>
+        <v-btn icon="tabler-plus" aria-label="Add category" size="44" @click="showCategoryDialog()" />
       </div>
     </template>
 
     <VCardText>
       <VList class="card-list">
-        <template v-for="(category, index) in categories" :key="category.id" >
-        <VListItem @click="showCategoryDialog(category)">
-          <template #prepend>
-            <VAvatar size="35" color="primary" variant="tonal" rounded>
-              <VIcon icon="tabler-category-plus" />
-            </VAvatar>
-          </template>
+        <template v-for="(item, index) in categories" :key="item.id">
+          <VListItem @click="showCategoryDialog(item)">
+            <template #prepend>
+              <VAvatar size="35" color="primary" variant="tonal" rounded>
+                <VIcon icon="tabler-tag" />
+              </VAvatar>
+            </template>
 
-          <VListItemTitle class="font-weight-medium d-flex align-center">
-            <span class="me-2">{{ category.description }}</span>
-            <v-chip-group>
-              <v-chip :class="`${category.type.toLowerCase() == 'income' ? 'text-success' : 'text-error'} me-2`">
-                {{ category.type }}
-              </v-chip>
-            </v-chip-group>
-          </VListItemTitle>
+            <VListItemTitle class="category-title font-weight-medium">
+              <span>{{ item.description }}</span>
+              <VChip :color="item.type.toLowerCase() === 'income' ? 'success' : 'error'" size="small">
+                {{ item.type }}
+              </VChip>
+            </VListItemTitle>
 
-          <!-- <VListItemTitle class="font-weight-medium">
-            {{ category.description }} 
-          </VListItemTitle>
-
-          <v-chip-group>
-              <v-chip :class="`${category.type.toLowerCase() == 'income' ? 'text-success' : 'text-error'} me-2`"> {{ category.type }} </v-chip>
-          </v-chip-group> -->
-
-          <template #append>
-            <div class="d-flex align-center">
-              <span>{{ formattedMoney(category.budget) }}</span>
-            </div>
-          </template>
-        </VListItem>
-        <VDivider v-if="index < categories.length - 1" style="border-style: dashed; margin: 10px 0px;"/>
-      </template>
+            <template #append>
+              <div class="d-flex align-center">
+                <span>{{ formattedMoney(item.budget) }}</span>
+              </div>
+            </template>
+          </VListItem>
+          <VDivider v-if="index < categories.length - 1" style="border-style: dashed; margin: 10px 0px;" />
+        </template>
       </VList>
     </VCardText>
-    <AddEditCategoryDialog v-if="isVisibleEditDialog" v-model:isDialogVisible="isVisibleEditDialog" :category="category"
-      @update:category="updatecategory" @delete:category="loadData" />
+    <AddEditCategoryDialog
+      v-if="isVisibleEditDialog" v-model:is-dialog-visible="isVisibleEditDialog" :category="category"
+      @update:category="updatecategory" @deleted="loadData"
+    />
   </VCard>
 </template>
+
+<style scoped>
+.category-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding-inline-end: 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+</style>

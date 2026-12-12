@@ -1,5 +1,5 @@
 // Thanks: https://css-tricks.com/the-trick-to-viewport-units-on-mobile/
-export const useDynamicVhCssProperty = () => {
+export function useDynamicVhCssProperty() {
   const vh = ref(0)
 
   const updateVh = () => {

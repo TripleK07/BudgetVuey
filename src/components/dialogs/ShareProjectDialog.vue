@@ -17,7 +17,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:isDialogVisible'])
 
-const dialogVisibleUpdate = val => {
+function dialogVisibleUpdate(val) {
   emit('update:isDialogVisible', val)
 }
 

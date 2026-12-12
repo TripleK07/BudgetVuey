@@ -59,10 +59,10 @@ git clone https://github.com/TripleK07/BudgetVuey.git
 cd BudgetVuey
 ```
 
-3. Install dependencies:
+3. Use Node.js 24.12 or newer and npm 11. Install the locked dependencies.
 
 ```bash
-npm install
+npm ci
 ```
 
 4. Configure Firebase:
@@ -77,7 +77,11 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:82](http://localhost:82) to view it in the browser.
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173) in the browser. For phone testing on a trusted network, use `npm run dev:lan` and the network URL printed by Vite. Stop it after testing.
+
+## Security checks before release
+
+Use `npm test`, `npm run lint:check`, `npm audit`, and `npm run build`. Confirm the deployment environment uses Node.js 24.12 or newer. Review the [Firestore rules and release checklist](docs/SECURITY.md) before deploying.
 
 
 
@@ -111,3 +115,7 @@ For FCM background notifications, also populate `public/firebase-config.js` with
 - Recurring transactions and budgets  
 - Export to CSV / PDF  
 - Multi-currency support
+
+## Firestore performance and roadmap
+
+See [Firestore read reductions and future improvements](docs/FIRESTORE_IMPROVEMENTS.md) for the memory-only read policy, aggregation-index deployment, verification steps, and longer-term recommendations.

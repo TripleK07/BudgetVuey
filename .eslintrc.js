@@ -17,6 +17,8 @@ module.exports = {
     '*.d.ts',
   ],
   rules: {
+    // Preserve Vuetify's namespaced click events.
+    'vue/custom-event-name-casing': ['error', 'camelCase', { ignores: ['click:clear', 'click:notification'] }],
     'no-console': ['warn', { allow: ['warn', 'error'] }],
     'no-alert': 'warn',
   },

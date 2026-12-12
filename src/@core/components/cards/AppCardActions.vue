@@ -45,24 +45,24 @@ const isCardRemoved = ref(false)
 const isOverlayVisible = ref(false)
 
 // hiding overlay
-const hideOverlay = () => {
+function hideOverlay() {
   isOverlayVisible.value = false
 }
 
 // trigger collapse
-const triggerCollapse = () => {
+function triggerCollapse() {
   isContentCollapsed.value = !isContentCollapsed.value
   emit('collapsed', isContentCollapsed.value)
 }
 
 // trigger refresh
-const triggerRefresh = () => {
+function triggerRefresh() {
   isOverlayVisible.value = true
   emit('refresh', hideOverlay)
 }
 
 // trigger removal
-const triggeredRemove = () => {
+function triggeredRemove() {
   isCardRemoved.value = true
   emit('trash')
 }

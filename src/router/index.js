@@ -1,4 +1,3 @@
-import { setupLayouts } from 'virtual:generated-layouts'
 import { createRouter, createWebHistory } from 'vue-router'
 import { isUserLoggedIn } from './utils'
 import routes from '~pages'
@@ -8,27 +7,21 @@ const router = createRouter({
   routes: [
     {
       path: '/',
-      redirect: (to) => {
-        let userData = null
-        try {
-          userData = JSON.parse(localStorage.getItem('userData') || 'null')
-        }
-        catch {
-          userData = null
-        }
-
-        if (userData?.user?.id)
-          return { name: 'dashboard' }
-
-        return { name: 'login', query: to.query }
-      },
+      redirect: to => ({ name: 'dashboard', query: to.query }),
     },
-    ...setupLayouts(routes),
+    ...routes.map(route => ({
+      path: route.path,
+      component: route.meta?.layout === 'blank'
+        ? () => import('@/layouts/blank.vue')
+        : () => import('@/layouts/default.vue'),
+      children: [{ ...route, path: '' }],
+    })),
   ],
 })
 
 // Global navigation guard
 router.beforeEach(async (to, from, next) => {
+  const started = performance.now()
   let isLoggedIn = false
   try {
     isLoggedIn = await isUserLoggedIn()
@@ -36,6 +29,8 @@ router.beforeEach(async (to, from, next) => {
   catch {
     isLoggedIn = false
   }
+
+  performance.measure('navigation:auth', { start: started })
 
   // Check if the user is trying to access the login page
   if (isLoggedIn && to.name === 'login') {

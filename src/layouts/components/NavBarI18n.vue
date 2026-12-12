@@ -19,7 +19,7 @@ const i18nCompLanguages = [
   },
 ]
 
-const handleLangChange = lang => {
+function handleLangChange(lang) {
   isAppRtl.value = lang === 'ar'
 }
 </script>

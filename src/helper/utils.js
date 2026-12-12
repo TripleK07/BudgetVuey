@@ -5,35 +5,35 @@ export const paginationMeta = computed(() => {
   return (options, total) => {
     const start = (options.page - 1) * options.itemsPerPage + 1
     const end = Math.min(options.page * options.itemsPerPage, total)
-    
+
     return `Showing ${start} to ${end} of ${total} entries`
   }
 })
 
-export const genId = array => {
+export function genId(array) {
   const { length } = array
   let lastIndex = 0
   if (length)
     lastIndex = Number(array[length - 1]?.id) + 1
-  
+
   return lastIndex || (length + 1)
 }
 
 // get StartDateOfTheMonth and EndDateOfTheMonth of that provided date
-export const getStartAndEndOfMonth = (filteredDate) => {
-  var startOfTheMonth = new Date(
+export function getStartAndEndOfMonth(filteredDate) {
+  const startOfTheMonth = new Date(
     filteredDate.getFullYear(),
     filteredDate.getMonth(),
-    1
-  );
-  var endOfTheMonth = new Date(
+    1,
+  )
+  const endOfTheMonth = new Date(
     filteredDate.getFullYear(),
     filteredDate.getMonth() + 1,
     0,
     23,
     59,
-    59
-  );
+    59,
+  )
 
   return { from: startOfTheMonth, to: endOfTheMonth }
 }

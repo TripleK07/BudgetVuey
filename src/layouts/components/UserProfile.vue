@@ -1,91 +1,69 @@
 <script setup>
 import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
-import { initialAbility } from '@/plugins/casl/ability'
-import { useAppAbility } from '@/plugins/casl/useAppAbility'
-import { firebaseSignOut } from '@/services/AuthService'
-import { useUserDataStore } from "@/stores/userDataStore"
 import { inject } from 'vue'
+import { firebaseSignOut } from '@/services/AuthService'
+import { useUserDataStore } from '@/stores/userDataStore'
 
-const isPromptAvailable = inject('isPromptAvailable');
+const isPromptAvailable = inject('isPromptAvailable')
 const deferredPrompt = inject('deferredPrompt')
 
 const router = useRouter()
-//const ability = useAppAbility()
+const signingOut = ref(false)
+const logoutError = ref('')
 const userDataStore = useUserDataStore()
 const userData = userDataStore.getUserProfile()
 
-const logout = async () => {
-  await firebaseSignOut().then(() => {
-    // Remove "userData" from localStorage
+async function logout() {
+  if (signingOut.value)
+    return
+  signingOut.value = true
+  const result = await firebaseSignOut()
+  if (!result.success) {
+    logoutError.value = 'Sign out failed. Please try again.'
+    signingOut.value = false
+    return
+  }
+  try {
     localStorage.removeItem('userData')
     localStorage.removeItem('transactionData')
-    
-    // Remove "accessToken" from localStorage
-    localStorage.removeItem('accessToken')
-    router.push('/login').then(() => {
-
-      // Remove "userAbilities" from localStorage
-      localStorage.removeItem('userAbilities')
-
-      // Reset ability to initial ability
-      //ability.update(initialAbility)
-    })
-  })
+  }
+  finally {
+    window.location.replace(result.disconnected ? '/login' : '/login?notifications=unconfirmed')
+  }
 }
 
-
-const addToHomeScreen = () => {
+function addToHomeScreen() {
   if (deferredPrompt) {
-    deferredPrompt.value.prompt(); // Show the prompt
-    deferredPrompt.value.userChoice.then((choiceResult) => {
-      if (choiceResult.outcome === 'accepted') {
-        console.log('User accepted the A2HS prompt');
-      } else {
-        console.log('User dismissed the A2HS prompt');
-      }
-      deferredPrompt.value = null; // Clear the stored prompt
-      isPromptAvailable.value = false; // Hide the button
-    });
+    deferredPrompt.value.prompt() // Show the prompt
+    deferredPrompt.value.userChoice.then(() => {
+      deferredPrompt.value = null // Clear the stored prompt
+      isPromptAvailable.value = false // Hide the button
+    })
   }
-};
+}
 
-const navigateToSettingsScreen = () => {
-  router.replace("/setting")
+function navigateToProfile() {
+  router.push('/profile')
 }
 
 const userProfileList = [
-  { type: 'divider' },
-  {
-    type: 'navItem',
-    icon: 'fluent:folder-28-regular',
-    title: 'Ledger',
-    to: '/ledger',
-  },
-  {
-    type: 'navItem',
-    icon: 'tabler-settings',
-    title: 'Settings',
-    to: '/setting'
-  },
-  { type: 'divider' },
+  { type: 'navItem', icon: 'tabler-user', title: 'Profile', to: '/profile' },
+  { type: 'divider', title: 'account-divider' },
   {
     type: 'navItem',
     icon: 'tabler-currency-dollar',
     title: 'Pricing',
-    to: '/pricing'
+    to: '/pricing',
   },
+  { type: 'navItem', icon: 'tabler-help', title: 'FAQ', to: '/faq' },
+  { type: 'navItem', icon: 'tabler-mail', title: 'Contact', to: '/contact' },
+  { type: 'navItem', icon: 'tabler-info-circle', title: 'About', to: '/about' },
+  { type: 'divider', title: 'app-divider' },
   {
     type: 'navItem',
-    icon: 'tabler-help',
-    title: 'FAQ',
-    to: '/faq',
-  },
-  { type: 'divider' },
-  {
-      type: 'navItem',
-      icon: 'material-symbols-light:install-mobile-rounded',
-      title: 'Install App',
-      onClick: addToHomeScreen,
+    icon: 'tabler-device-mobile-down',
+    title: 'Install App',
+    onClick: addToHomeScreen,
   },
   {
     type: 'navItem',
@@ -94,10 +72,12 @@ const userProfileList = [
     onClick: logout,
   },
 ]
-
 </script>
 
 <template>
+  <AppNotice :model-value="Boolean(logoutError)" error @update:model-value="logoutError = ''">
+    {{ logoutError }}
+  </AppNotice>
   <VBadge
     dot
     bordered
@@ -107,9 +87,9 @@ const userProfileList = [
     color="success"
   >
     <VAvatar
-      class="cursor-pointer"
-      :color="!(userData && userData.avatar) ? 'primary' : undefined"
+      class="cursor-pointer" role="button" tabindex="0" aria-label="Account menu" :color="!(userData && userData.avatar) ? 'primary' : undefined"
       :variant="!(userData && userData.avatar) ? 'tonal' : undefined"
+      @keydown.enter="$event.currentTarget.click()"
     >
       <VImg
         v-if="userData && userData.avatar"
@@ -142,7 +122,7 @@ const userProfileList = [
                   <VAvatar
                     :color="!(userData && userData.avatar) ? 'primary' : undefined"
                     :variant="!(userData && userData.avatar) ? 'tonal' : undefined"
-                    @click="navigateToSettingsScreen"
+                    @click="navigateToProfile"
                   >
                     <VImg
                       v-if="userData && userData.avatar"
@@ -158,7 +138,7 @@ const userProfileList = [
             </template>
             <VListItemSubtitle>Welcome!</VListItemSubtitle>
             <VListItemTitle class="font-weight-medium" style="font-size:.8rem;">
-              {{ userData.username || userData.email.replace('googlemail.com','gmail.com') }}
+              {{ userData.username || userData.email.replace('googlemail.com', 'gmail.com') }}
             </VListItemTitle>
           </VListItem>
 
@@ -168,7 +148,7 @@ const userProfileList = [
               :key="item.title"
             >
               <VListItem
-                v-if="item.type === 'navItem' && ((item.title == 'Install App' && isPromptAvailable) || item.title != 'Install App')"
+                v-if="item.type === 'navItem' && ((item.title === 'Install App' && isPromptAvailable) || item.title !== 'Install App')"
                 :to="item.to"
                 @click="item.onClick && item.onClick()"
               >
@@ -191,7 +171,7 @@ const userProfileList = [
               </VListItem>
 
               <VDivider
-                 v-if="item.type === 'divider'"
+                v-if="item.type === 'divider'"
                 class="my-2"
               />
             </template>

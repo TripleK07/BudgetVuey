@@ -4,17 +4,17 @@ import {
   HorizontalNavLink,
 } from '@layouts/components'
 
-const props = defineProps({
+defineProps({
   navItems: {
     type: null,
     required: true,
   },
 })
 
-const resolveNavItemComponent = item => {
+function resolveNavItemComponent(item) {
   if ('children' in item)
     return HorizontalNavGroup
-  
+
   return HorizontalNavLink
 }
 </script>

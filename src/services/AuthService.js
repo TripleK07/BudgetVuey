@@ -8,77 +8,47 @@ import {
   signInWithRedirect,
   signOut,
 } from 'firebase/auth'
-import { createUserService, getUserInfoService } from '@/services/UserService'
+import { clearReadCache } from '@/services/ReadService'
+import { disconnectNotifications } from '@/firebase'
+import { getOrCreateProfile } from '@/services/UserService'
 import { useUserDataStore } from '@/stores/userDataStore'
 import { getLedgerByUserIdService } from '@/services/LedgerService'
 
 const auth = getAuth()
 const provider = new GoogleAuthProvider()
 let googleSignInPromise = null
-const userAbilities = [
-  {
-    action: 'manage',
-    subject: 'all',
-  },
-]
-// register
-export async function firebaseCreateUserWithEmailAndPassword(username,
-  email,
-  password) {
+async function completeLogin(result, username) {
+  const account = result.user
+  const profile = await getOrCreateProfile(account, username)
+  const ledger = await getLedgerByUserIdService(account.uid)
+  if (!ledger?.ledger?.id || auth.currentUser?.uid !== account.uid)
+    return { success: false, message: 'Could not open your ledger. Please sign in again.' }
+
+  const user = {
+    id: account.uid,
+    username: profile.username ?? account.displayName,
+    email: account.email ?? '',
+    avatar: profile.avatar ?? 'avatar-1.png',
+  }
+  const store = useUserDataStore()
+  if (store.user.id !== user.id) {
+    clearReadCache()
+    store.$reset()
+  }
+  store.$patch(() => {
+    store.updateUserProfile(user)
+    store.switchLedger(ledger.ledger)
+  })
+  return { success: true, user }
+}
+
+export async function firebaseCreateUserWithEmailAndPassword(username, email, password) {
   try {
-    const userDataStore = useUserDataStore()
-    const r = await createUserWithEmailAndPassword(getAuth(), email, password)
-    await createUserService(r.user, username)
-    localStorage.setItem('accessToken', JSON.stringify(r.user.accessToken))
-
-    const user = {
-      id: r.user.uid,
-      username,
-      email,
-      role: 'admin',
-      avatar: 'avatar-1.png',
-    }
-
-    localStorage.setItem('userAbilities', JSON.stringify(userAbilities))
-    userDataStore.updateUserProfile(user)
-
-    const ledgerResponse = await getLedgerByUserIdService(user.id)
-    userDataStore.switchLedger(ledgerResponse.ledger)
-
-    return { success: true, user }
+    return await completeLogin(await createUserWithEmailAndPassword(auth, email, password), username)
   }
   catch (error) {
     return handleFirebaseError(error)
   }
-}
-
-async function completeGoogleAuth(result) {
-  const userDataStore = useUserDataStore()
-  await createUserService(result.user)
-
-  localStorage.setItem('accessToken', JSON.stringify(result.user.accessToken))
-  const user = {
-    id: result.user.uid,
-    username: result.user?.username,
-    email: result.user.email,
-    avatar: 'avatar-1.png',
-    role: 'admin',
-  }
-
-  // existing user?
-  const userInfoResponse = await getUserInfoService(result.user.uid)
-  if (userInfoResponse.success) {
-    user.username = userInfoResponse.user.username
-    user.avatar = userInfoResponse.user.avatar ?? 'avatar-3.png'
-  }
-
-  localStorage.setItem('userAbilities', JSON.stringify(userAbilities))
-  userDataStore.updateUserProfile(user)
-
-  const ledgerResponse = await getLedgerByUserIdService(user.id)
-  userDataStore.switchLedger(ledgerResponse.ledger)
-
-  return { success: true, user }
 }
 
 // googleAuth
@@ -90,7 +60,7 @@ export async function signInWithGoogle() {
     try {
       const r = await signInWithPopup(auth, provider)
 
-      return await completeGoogleAuth(r)
+      return await completeLogin(r)
     }
     catch (error) {
       // Fall back to redirect when popups are blocked (common in mobile/PWA browsers)
@@ -116,7 +86,7 @@ export async function handleGoogleRedirectResult() {
     if (!r)
       return { success: false, noRedirectResult: true }
 
-    return await completeGoogleAuth(r)
+    return await completeLogin(r)
   }
   catch (error) {
     return handleFirebaseError(error)
@@ -126,29 +96,7 @@ export async function handleGoogleRedirectResult() {
 // basicAuth
 export async function firebaseLogin(email, password) {
   try {
-    const userDataStore = useUserDataStore()
-    const r = await signInWithEmailAndPassword(getAuth(), email, password)
-
-    const userInfoResponse = await getUserInfoService(r.user.uid)
-    if (userInfoResponse.success) {
-      localStorage.setItem('accessToken', JSON.stringify(r.user.accessToken))
-      const user = {
-        id: r.user.uid,
-        username: userInfoResponse.user?.username,
-        email: userInfoResponse.user.email,
-        avatar: userInfoResponse.user.avatar ?? 'avatar-3.png',
-        role: 'admin',
-      }
-
-      localStorage.setItem('userAbilities', JSON.stringify(userAbilities))
-      userDataStore.updateUserProfile(user)
-
-      const ledgerResponse = await getLedgerByUserIdService(user.id)
-      userDataStore.switchLedger(ledgerResponse.ledger)
-
-      return { success: true, user }
-    }
-    return { success: false, user: null }
+    return await completeLogin(await signInWithEmailAndPassword(auth, email, password))
   }
   catch (error) {
     return handleFirebaseError(error)
@@ -157,8 +105,14 @@ export async function firebaseLogin(email, password) {
 
 export async function firebaseSignOut() {
   try {
-    await signOut(getAuth())
-    return { success: true, user: null }
+    // A slow push service must not leave a shared browser signed in.
+    const disconnected = await Promise.race([
+      disconnectNotifications(),
+      new Promise(resolve => setTimeout(() => resolve(false), 3000)),
+    ])
+    await signOut(auth)
+    clearReadCache()
+    return { success: true, disconnected }
   }
   catch (error) {
     return handleFirebaseError(error)
@@ -181,16 +135,12 @@ function handleFirebaseError(error) {
         = 'Password must contain at least one uppercase, lowercase, special character and digit with min 8 chars.'
       break
     case 'auth/user-not-found':
-      message = 'No user found with this email address.'
-      break
     case 'auth/wrong-password':
-      message = 'Incorrect password. Please try again.'
+    case 'auth/invalid-credential':
+      message = 'Check your email and password and try again.'
       break
     case 'auth/network-request-failed':
       message = 'Network error. Please check your connection.'
-      break
-    case 'auth/invalid-credential':
-      message = 'Invalid credential.'
       break
     case 'auth/cancelled-popup-request':
       message = 'Sign-in request was cancelled. Please tap Google sign-in once and wait for it to load.'
@@ -202,7 +152,7 @@ function handleFirebaseError(error) {
       message = 'Sign-in popup was blocked by your browser. Please allow popups and try again.'
       break
     default:
-      message = error.message || message
+      message = 'Unable to sign in. Please try again.'
       break
   }
 

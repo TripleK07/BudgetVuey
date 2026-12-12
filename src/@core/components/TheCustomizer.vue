@@ -1,7 +1,6 @@
 <script setup>
 import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
 import { useTheme } from 'vuetify'
-import { staticPrimaryColor } from '@/plugins/vuetify/theme'
 import { useThemeConfig } from '@core/composable/useThemeConfig'
 import {
   RouteTransitions,
@@ -14,6 +13,7 @@ import {
   NavbarType,
 } from '@layouts/enums'
 import { themeConfig } from '@themeConfig'
+import { staticPrimaryColor } from '@/plugins/vuetify/theme'
 
 const isNavDrawerOpen = ref(false)
 const { theme, skin, appRouteTransition, navbarType, footerType, isVerticalNavCollapsed, isVerticalNavSemiDark, appContentWidth, appContentLayoutNav, isAppRtl, isNavbarBlurEnabled, isLessThanOverlayNavBreakpoint } = useThemeConfig()
@@ -33,12 +33,12 @@ const colors = [
   'error',
 ]
 
-const setPrimaryColor = color => {
+function setPrimaryColor(color) {
   const currentThemeName = vuetifyTheme.name.value
 
   vuetifyTheme.themes.value[currentThemeName].colors.primary = color
-  localStorage.setItem(`${ themeConfig.app.title }-${ currentThemeName }ThemePrimaryColor`, color)
-  localStorage.setItem(`${ themeConfig.app.title }-initial-loader-color`, color)
+  localStorage.setItem(`${themeConfig.app.title}-${currentThemeName}ThemePrimaryColor`, color)
+  localStorage.setItem(`${themeConfig.app.title}-initial-loader-color`, color)
 }
 
 const getBoxColor = (color, index) => index ? color : staticPrimaryColor
@@ -48,7 +48,7 @@ const headerValues = computed(() => {
   const entries = Object.entries(NavbarType)
   if (appContentLayoutNav.value === AppContentLayoutNav.Horizontal)
     return entries.filter(([_, val]) => val !== NavbarType.Hidden)
-  
+
   return entries
 })
 </script>

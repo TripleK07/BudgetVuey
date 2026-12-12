@@ -1,61 +1,61 @@
 <script setup>
-  import { formattedDateMMM, formattedDateMMMYYYY } from '@/helper/format.js'
+import { formattedDateMMM, formattedDateMMMYYYY } from '@/helper/format.js'
 
-  const emit = defineEmits()
-  const currentDate = ref()
-  const previousMonth = computed(() => {
-      const prevDate = new Date(currentDate.value)
-      prevDate.setMonth(currentDate.value.getMonth() - 1)
-      return formattedDateMMM(prevDate)
-  })
+const emit = defineEmits(['update:month'])
+const currentDate = ref()
+const previousMonth = computed(() => {
+  const prevDate = new Date(currentDate.value)
+  prevDate.setMonth(currentDate.value.getMonth() - 1)
+  return formattedDateMMM(prevDate)
+})
 
-  const currentMonth = computed(()=>{
-    return formattedDateMMMYYYY(currentDate.value)
-  })
+const currentMonth = computed(() => {
+  return formattedDateMMMYYYY(currentDate.value)
+})
 
-  const nextMonth = computed(() => {
-      const nextDate = new Date(currentDate.value)
-      nextDate.setMonth(currentDate.value.getMonth() + 1)
-      return formattedDateMMM(nextDate)
-  })
+const nextMonth = computed(() => {
+  const nextDate = new Date(currentDate.value)
+  nextDate.setMonth(currentDate.value.getMonth() + 1)
+  return formattedDateMMM(nextDate)
+})
 
-  const previous = () => {
-    var date = new Date(currentDate.value)
-    date.setMonth(date.getMonth() - 1)
-    currentDate.value = date
+function previous() {
+  const date = new Date(currentDate.value)
+  date.setMonth(date.getMonth() - 1)
+  currentDate.value = date
 
-    emit('update:month', date)
-  }
+  emit('update:month', date)
+}
 
-  const next = () => {
-    var date = new Date(currentDate.value)
-    date.setMonth(date.getMonth() + 1)
-    currentDate.value = date
-    
-    emit('update:month', date)
-  }
+function next() {
+  const date = new Date(currentDate.value)
+  date.setMonth(date.getMonth() + 1)
+  currentDate.value = date
 
-  onBeforeMount(()=>{
-    currentDate.value = new Date()
-  })
+  emit('update:month', date)
+}
+
+onBeforeMount(() => {
+  currentDate.value = new Date()
+})
 </script>
 
 <template>
-    <div class="month-rotator">
-      <v-chip @click="previous" class="custom-chip"> 
-        <VIcon size="20" icon="tabler-chevron-left"/>
-        {{ previousMonth }}&nbsp;&nbsp;
-      </v-chip>
-      
-      <span class="current-date">{{ currentMonth }}</span>
+  <div class="month-rotator">
+    <v-chip class="custom-chip" @click="previous">
+      <VIcon size="20" icon="tabler-chevron-left" />
+      {{ previousMonth }}&nbsp;&nbsp;
+    </v-chip>
 
-      <v-chip @click="next" class="custom-chip"> 
-        &nbsp;&nbsp;{{ nextMonth }}
-        <VIcon size="20" icon="tabler-chevron-right"/>
-      </v-chip>
-    </div>
+    <span class="current-date">{{ currentMonth }}</span>
+
+    <v-chip class="custom-chip" @click="next">
+      &nbsp;&nbsp;{{ nextMonth }}
+      <VIcon size="20" icon="tabler-chevron-right" />
+    </v-chip>
+  </div>
 </template>
-  
+
   <style scoped>
   .custom-chip {
     font-size: .8rem;
@@ -78,4 +78,3 @@
     font-weight: bold;
   }
   </style>
-  

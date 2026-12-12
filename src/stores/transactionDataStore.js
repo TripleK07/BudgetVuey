@@ -1,4 +1,4 @@
-import { defineStore } from "pinia";
+import { defineStore } from 'pinia'
 
 export const useTransactionDataStore = defineStore('transactionData', {
   state: () => ({
@@ -21,4 +21,4 @@ export const useTransactionDataStore = defineStore('transactionData', {
     },
   },
   persist: true, // Assuming you're using pinia-plugin-persist or similar
-});
+})

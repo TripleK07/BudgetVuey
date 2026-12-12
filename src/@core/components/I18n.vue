@@ -11,11 +11,11 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['change'])
+defineEmits(['change'])
 
 const { locale } = useI18n({ useScope: 'global' })
 
-watch(locale, val => {
+watch(locale, (val) => {
   document.documentElement.setAttribute('lang', val)
 })
 

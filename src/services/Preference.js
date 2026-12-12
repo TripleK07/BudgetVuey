@@ -1,90 +1,89 @@
-import { db } from "@/firebase"
 import {
-  doc,
-  query,
-  collection,
-  getDocs,
-  updateDoc,
-  getDoc,
-  setDoc,
   addDoc,
-  deleteDoc,
-  limit,
-  orderBy,
-} from "firebase/firestore"
-import { useUserDataStore } from "@/stores/userDataStore"
+  collection,
+  doc,
+  getDocs,
+  query,
+  updateDoc,
+} from 'firebase/firestore'
+import { db } from '@/firebase'
+import { useUserDataStore } from '@/stores/userDataStore'
 
-// 👉 Fetching 
-export const getPreferenceByUserIdService = async (user_id) => {
+// 👉 Fetching
+export async function getPreferenceByUserIdService(user_id) {
   try {
     if (user_id) {
-      const collectionRef = collection(db, "users", user_id, "Preference")
-      const querySnapshot = await getDocs(collectionRef);
+      const collectionRef = collection(db, 'users', user_id, 'Preference')
+      const querySnapshot = await getDocs(collectionRef)
 
       if (!querySnapshot.empty) {
-        const preference = querySnapshot.docs[0].data(); // Get the first document data
-        const id = querySnapshot.docs[0].id;
+        const preference = querySnapshot.docs[0].data() // Get the first document data
+        const id = querySnapshot.docs[0].id
 
-        return { success: true, preference: {id, ...preference} };
-      } else {
+        return { success: true, preference: { id, ...preference } }
+      }
+      else {
         const createdPreference = await createDefaultPreferenceService(user_id)
-        return { success: true, preference: createdPreference.preference };
+        return { success: true, preference: createdPreference.preference }
       }
     }
     return { success: false, preference: null }
-  } catch (error) {
-    console.error("Error fetching preference with id: ", error)
+  }
+  catch (error) {
+    console.error('Error fetching preference with id: ', error)
   }
 }
 
-//upsert to firebase
-export const updatePreferenceService = async (newPreference) => {
+// upsert to firebase
+export async function updatePreferenceService(newPreference) {
   try {
     const user = useUserDataStore().getUserProfile()
-        if(user){
-          if(newPreference.id){
-            // Update 
-            const docRef = doc(db, "users", user.id, "Preference", newPreference.id)
-            await updateDoc(docRef, {
-                thousand_separator: newPreference.thousand_separator, 
-                fractionDigit: newPreference.fractionDigit, 
-                daily_reminder: newPreference.daily_reminder, 
-                reminder_time: newPreference.reminder_time
-            })
-          }
-        }
-      return { success: true , preference: null }
-  } catch (error) {
-    console.error("Error processing preference: ", error)
-    return { success: false , preference: null }
+    if (user) {
+      if (newPreference.id) {
+        // Update
+        const docRef = doc(db, 'users', user.id, 'Preference', newPreference.id)
+        await updateDoc(docRef, {
+          thousand_separator: newPreference.thousand_separator,
+          fractionDigit: newPreference.fractionDigit,
+          daily_reminder: newPreference.daily_reminder,
+          reminder_time: newPreference.reminder_time,
+        })
+      }
+    }
+    return { success: true, preference: null }
+  }
+  catch (error) {
+    console.error('Error processing preference: ', error)
+    return { success: false, preference: null }
   }
 }
 
+// insert default Personal preference to firebase
+export async function createDefaultPreferenceService(user_id) {
+  try {
+    const docRef = collection(db, 'users', user_id, 'Preference')
+    const q = query(docRef)
+    const querySnapshot = await getDocs(q)
 
-//insert default Personal preference to firebase
-export const createDefaultPreferenceService = async (user_id) => {
-    try {
-      const docRef = collection(db, "users", user_id, "Preference")
-      const q = query(docRef);
-      const querySnapshot = await getDocs(q);
-    
-      if (querySnapshot.empty) {
-        const data = {
-            thousand_separator: true,
-            fractionDigit: 2,
-            daily_reminder: true,
-            reminder_time: '21:00'
-        }
-        const docRefAdded = await addDoc(docRef, data)
-  
-        return { 
-          success: true, 
-          preference: { 
-            ...data, 
-          } 
-        };
+    if (querySnapshot.empty) {
+      const data = {
+        thousand_separator: true,
+        fractionDigit: 2,
+        daily_reminder: true,
+        reminder_time: '21:00',
       }
-    } catch (error) {
-      console.error("Error processing preference: ", error)
+      const docRefAdded = await addDoc(docRef, data)
+
+      return {
+        success: true,
+        preference: {
+          ...data,
+          id: docRefAdded.id,
+        },
+      }
     }
   }
+  catch (error) {
+    console.error('Error processing preference: ', error)
+  }
+}

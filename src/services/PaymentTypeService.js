@@ -1,4 +1,5 @@
-import { addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, where, writeBatch } from 'firebase/firestore'
+import { addDoc, collection, deleteDoc, doc, getDocsFromServer, orderBy, query, where, writeBatch } from 'firebase/firestore'
+import { clearReadCache, getCachedDocs } from '@/services/ReadService'
 import { db } from '@/firebase'
 import { useUserDataStore } from '@/stores/userDataStore'
 
@@ -11,7 +12,7 @@ export async function getAllPaymentTypesService() {
       const userDocRef = doc(db, 'users', user.id, 'Ledgers', ledger.id)
       const PaymentTypeCollectionRef = collection(userDocRef, 'PaymentTypes')
       const q = query(PaymentTypeCollectionRef, orderBy('last_updated_date', 'desc'))
-      const PaymentTypeSnapshot = await getDocs(q)
+      const PaymentTypeSnapshot = await getCachedDocs(q)
 
       const PaymentTypes = PaymentTypeSnapshot.docs
         .map(doc => ({
@@ -35,6 +36,7 @@ export async function deletePaymentTypeService(PaymentType_id) {
     if (user) {
       const PaymentTypeDocRef = doc(db, 'users', user.id, 'Ledgers', ledger.id, 'PaymentTypes', PaymentType_id)
       await deleteDoc(PaymentTypeDocRef)
+      clearReadCache()
       return { success: true, PaymentTypes: null }
     }
   }
@@ -46,7 +48,7 @@ export async function deletePaymentTypeService(PaymentType_id) {
 
 async function clearExistingDefaultPaymentTypes(batch, paymentTypesCollectionRef, userId, excludeId = null) {
   const defaultQuery = query(paymentTypesCollectionRef, where('is_default', '==', true))
-  const defaultSnapshot = await getDocs(defaultQuery)
+  const defaultSnapshot = await getDocsFromServer(defaultQuery)
 
   defaultSnapshot.forEach((snapshotDoc) => {
     if (snapshotDoc.id !== excludeId) {
@@ -78,6 +80,7 @@ export async function setDefaultPaymentTypeService(paymentTypeId) {
     })
 
     await batch.commit()
+    clearReadCache()
     return { success: true }
   }
   catch (error) {
@@ -111,6 +114,7 @@ export async function upsertPaymentTypeService(newPaymentType) {
       })
 
       await batch.commit()
+      clearReadCache()
       return { success: true }
     }
 
@@ -118,6 +122,7 @@ export async function upsertPaymentTypeService(newPaymentType) {
       const batch = writeBatch(db)
       await clearExistingDefaultPaymentTypes(batch, paymentTypesCollectionRef, user.id)
       await batch.commit()
+      clearReadCache()
     }
 
     await addDoc(paymentTypesCollectionRef, {
@@ -128,6 +133,7 @@ export async function upsertPaymentTypeService(newPaymentType) {
       last_updated_date: new Date(),
       last_updated_by: user.id,
     })
+    clearReadCache()
 
     return { success: true }
   }

@@ -1,17 +1,16 @@
 import { hexToRgb } from '@layouts/utils'
 
-
 // 👉 Colors variables
-const colorVariables = themeColors => {
+function colorVariables(themeColors) {
   const themeSecondaryTextColor = `rgba(${hexToRgb(themeColors.colors['on-surface'])},${themeColors.variables['medium-emphasis-opacity']})`
   const themeDisabledTextColor = `rgba(${hexToRgb(themeColors.colors['on-surface'])},${themeColors.variables['disabled-opacity']})`
   const themeBorderColor = `rgba(${hexToRgb(String(themeColors.variables['border-color']))},${themeColors.variables['border-opacity']})`
   const themePrimaryTextColor = `rgba(${hexToRgb(themeColors.colors['on-surface'])},${themeColors.variables['high-emphasis-opacity']})`
-  
+
   return { themeSecondaryTextColor, themeDisabledTextColor, themeBorderColor, themePrimaryTextColor }
 }
 
-export const getScatterChartConfig = themeColors => {
+export function getScatterChartConfig(themeColors) {
   const scatterColors = {
     series1: '#ff9f43',
     series2: '#7367f0',
@@ -19,7 +18,7 @@ export const getScatterChartConfig = themeColors => {
   }
 
   const { themeSecondaryTextColor, themeBorderColor, themeDisabledTextColor } = colorVariables(themeColors)
-  
+
   return {
     chart: {
       parentHeightOffset: 0,
@@ -66,9 +65,9 @@ export const getScatterChartConfig = themeColors => {
     },
   }
 }
-export const getLineChartSimpleConfig = themeColors => {
+export function getLineChartSimpleConfig(themeColors) {
   const { themeBorderColor, themeDisabledTextColor } = colorVariables(themeColors)
-  
+
   return {
     chart: {
       parentHeightOffset: 0,
@@ -132,9 +131,9 @@ export const getLineChartSimpleConfig = themeColors => {
     },
   }
 }
-export const getBarChartConfig = themeColors => {
+export function getBarChartConfig(themeColors) {
   const { themeBorderColor, themeDisabledTextColor } = colorVariables(themeColors)
-  
+
   return {
     chart: {
       parentHeightOffset: 0,
@@ -174,14 +173,14 @@ export const getBarChartConfig = themeColors => {
     },
   }
 }
-export const getCandlestickChartConfig = themeColors => {
+export function getCandlestickChartConfig(themeColors) {
   const candlestickColors = {
     series1: '#28c76f',
     series2: '#ea5455',
   }
 
   const { themeBorderColor, themeDisabledTextColor } = colorVariables(themeColors)
-  
+
   return {
     chart: {
       parentHeightOffset: 0,
@@ -225,7 +224,7 @@ export const getCandlestickChartConfig = themeColors => {
     },
   }
 }
-export const getRadialBarChartConfig = themeColors => {
+export function getRadialBarChartConfig(themeColors) {
   const radialBarColors = {
     series1: '#fdd835',
     series2: '#32baff',
@@ -235,7 +234,7 @@ export const getRadialBarChartConfig = themeColors => {
   }
 
   const { themeSecondaryTextColor, themePrimaryTextColor } = colorVariables(themeColors)
-  
+
   return {
     stroke: { lineCap: 'round' },
     labels: ['Comments', 'Replies', 'Shares'],
@@ -298,7 +297,7 @@ export const getRadialBarChartConfig = themeColors => {
     },
   }
 }
-export const getDonutChartConfig = themeColors => {
+export function getDonutChartConfig(themeColors) {
   const donutColors = {
     series1: '#fdd835',
     series2: '#00d4bd',
@@ -308,7 +307,7 @@ export const getDonutChartConfig = themeColors => {
   }
 
   const { themeSecondaryTextColor, themePrimaryTextColor } = colorVariables(themeColors)
-  
+
   return {
     stroke: { width: 0 },
     labels: ['Operational', 'Networking', 'Hiring', 'R&D'],
@@ -392,7 +391,7 @@ export const getDonutChartConfig = themeColors => {
     ],
   }
 }
-export const getAreaChartSplineConfig = themeColors => {
+export function getAreaChartSplineConfig(themeColors) {
   const areaColors = {
     series3: '#e0cffe',
     series2: '#b992fe',
@@ -400,7 +399,7 @@ export const getAreaChartSplineConfig = themeColors => {
   }
 
   const { themeSecondaryTextColor, themeBorderColor, themeDisabledTextColor } = colorVariables(themeColors)
-  
+
   return {
     chart: {
       parentHeightOffset: 0,
@@ -470,7 +469,7 @@ export const getAreaChartSplineConfig = themeColors => {
     },
   }
 }
-export const getColumnChartConfig = themeColors => {
+export function getColumnChartConfig(themeColors) {
   const columnColors = {
     series1: '#826af9',
     series2: '#d2b0ff',
@@ -478,7 +477,7 @@ export const getColumnChartConfig = themeColors => {
   }
 
   const { themeSecondaryTextColor, themeBorderColor, themeDisabledTextColor } = colorVariables(themeColors)
-  
+
   return {
     chart: {
       offsetX: -10,
@@ -552,9 +551,9 @@ export const getColumnChartConfig = themeColors => {
     ],
   }
 }
-export const getHeatMapChartConfig = themeColors => {
+export function getHeatMapChartConfig(themeColors) {
   const { themeSecondaryTextColor, themeDisabledTextColor } = colorVariables(themeColors)
-  
+
   return {
     chart: {
       parentHeightOffset: 0,
@@ -612,14 +611,14 @@ export const getHeatMapChartConfig = themeColors => {
     },
   }
 }
-export const getRadarChartConfig = themeColors => {
+export function getRadarChartConfig(themeColors) {
   const radarColors = {
     series1: '#9b88fa',
     series2: '#ffa1a1',
   }
 
   const { themeSecondaryTextColor, themeBorderColor, themeDisabledTextColor } = colorVariables(themeColors)
-  
+
   return {
     chart: {
       parentHeightOffset: 0,

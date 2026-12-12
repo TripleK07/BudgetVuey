@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs'
+import { globSync, readFileSync, unlinkSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
@@ -6,22 +7,28 @@ import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
 import { defineConfig } from 'vite'
 import Pages from 'vite-plugin-pages'
-import Layouts from 'vite-plugin-vue-layouts'
 import vuetify from 'vite-plugin-vuetify'
 import { VitePWA } from 'vite-plugin-pwa'
-
-// @ts-expect-error Known error: https://github.com/sxzz/unplugin-vue-macros/issues/257#issuecomment-1410752890
-import DefineOptions from 'unplugin-vue-define-options/vite'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8'))
 
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
+    {
+      name: 'exclude-macos-metadata',
+      apply: 'build',
+      writeBundle({ dir }) {
+        if (dir) {
+          for (const file of globSync('**/.DS_Store', { cwd: dir }))
+            unlinkSync(join(dir, file))
+        }
+      },
+    },
     vue(),
     vueJsx(),
     VitePWA({
-      registerType: 'autoUpdate',  // Automatically updates the service worker
+      registerType: 'autoUpdate', // Automatically updates the service worker
       workbox: {
         // Keep PWA installable without storing offline caches; require server connection
         globPatterns: [],
@@ -61,9 +68,6 @@ export default defineConfig({
     Pages({
       dirs: ['./src/pages'],
     }),
-    Layouts({
-      layoutsDirs: './src/layouts/',
-    }),
     Components({
       dirs: ['src/@core/components', 'src/views/demos', 'src/components'],
       dts: true,
@@ -76,7 +80,6 @@ export default defineConfig({
       imports: ['vue', 'vue-router', '@vueuse/core', '@vueuse/math', 'pinia'],
       vueTemplate: true,
     }),
-    DefineOptions(),
   ],
   define: {
     'process.env': {},
@@ -91,9 +94,7 @@ export default defineConfig({
       '@images': fileURLToPath(new URL('./src/assets/images/', import.meta.url)),
       '@styles': fileURLToPath(new URL('./src/styles/', import.meta.url)),
       '@configured-variables': fileURLToPath(new URL('./src/styles/variables/_template.scss', import.meta.url)),
-      '@axios': fileURLToPath(new URL('./src/plugins/axios', import.meta.url)),
       '@validators': fileURLToPath(new URL('./src/@core/utils/validators', import.meta.url)),
-      'apexcharts': fileURLToPath(new URL('node_modules/apexcharts-clevision', import.meta.url)),
     },
   },
   build: {

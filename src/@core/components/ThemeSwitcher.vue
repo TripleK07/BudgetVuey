@@ -16,18 +16,18 @@ const {
   index: currentThemeIndex,
 } = useCycleList(props.themes.map(t => t.name), { initialValue: theme.value })
 
-const changeTheme = () => {
+function changeTheme() {
   theme.value = getNextThemeName()
 }
 
 // Update icon if theme is changed from other sources
-watch(theme, val => {
+watch(theme, (val) => {
   currentThemeName.value = val
 })
 </script>
 
 <template>
-  <IconBtn @click="changeTheme">
+  <IconBtn :aria-label="`Change theme, currently ${currentThemeName}`" @click="changeTheme">
     <VIcon
       size="26"
       :icon="props.themes[currentThemeIndex].icon"

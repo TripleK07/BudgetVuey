@@ -1,18 +1,18 @@
+import { useLayouts } from '@layouts'
 import { useDynamicVhCssProperty } from './composable/useDynamicVhCssProperty'
 import { config } from './config'
 import { ContentWidth } from './enums'
-import { useLayouts } from '@layouts'
 
 const { _setAppDir } = useLayouts()
 
 // 🔌 Plugin
-export const createLayouts = userConfig => {
+export function createLayouts(userConfig) {
   const localStorageIsRtl = localStorage.getItem(`${userConfig.app.title}-isRtl`)
   const localStorageIsVerticalNavCollapsed = localStorage.getItem(`${userConfig.app.title}-isVerticalNavCollapsed`)
 
   const localStorageContentWidth = (() => {
     const storageValue = localStorage.getItem(`${userConfig.app.title}-contentWidth`)
-    
+
     return Object.values(ContentWidth).find(v => v === storageValue)
   })()
 
@@ -41,7 +41,7 @@ export const createLayouts = userConfig => {
   config.icons.verticalNavPinned = userConfig.icons.verticalNavPinned
   config.icons.verticalNavUnPinned = userConfig.icons.verticalNavUnPinned
   config.icons.sectionTitlePlaceholder = userConfig.icons.sectionTitlePlaceholder
-  
+
   return () => {
     useDynamicVhCssProperty()
     _setAppDir(config.app.isRtl.value ? 'rtl' : 'ltr')

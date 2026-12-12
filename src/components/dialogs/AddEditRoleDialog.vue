@@ -21,7 +21,6 @@ const emit = defineEmits([
   'update:rolePermissions',
 ])
 
-
 // 👉 Permission List
 const permissions = ref([
   {
@@ -86,20 +85,20 @@ const refPermissionForm = ref()
 
 const checkedCount = computed(() => {
   let counter = 0
-  permissions.value.forEach(permission => {
+  permissions.value.forEach((permission) => {
     Object.entries(permission).forEach(([key, value]) => {
       if (key !== 'name' && value)
         counter++
     })
   })
-  
+
   return counter
 })
 
 const isIndeterminate = computed(() => checkedCount.value > 0 && checkedCount.value < permissions.value.length * 3)
 
 // select all
-watch(isSelectAll, val => {
+watch(isSelectAll, (val) => {
   permissions.value = permissions.value.map(permission => ({
     ...permission,
     read: val,
@@ -124,7 +123,7 @@ watch(permissions, () => {
 watch(props, () => {
   if (props.rolePermissions && props.rolePermissions.permissions.length) {
     role.value = props.rolePermissions.name
-    permissions.value = permissions.value.map(permission => {
+    permissions.value = permissions.value.map((permission) => {
       const rolePermission = props.rolePermissions?.permissions.find(item => item.name === permission.name)
       if (rolePermission) {
         return {
@@ -132,13 +131,13 @@ watch(props, () => {
           ...rolePermission,
         }
       }
-      
+
       return permission
     })
   }
 })
 
-const onSubmit = () => {
+function onSubmit() {
   const rolePermissions = {
     name: role.value,
     permissions: permissions.value,
@@ -150,7 +149,7 @@ const onSubmit = () => {
   refPermissionForm.value?.reset()
 }
 
-const onReset = () => {
+function onReset() {
   emit('update:isDialogVisible', false)
   isSelectAll.value = false
   refPermissionForm.value?.reset()

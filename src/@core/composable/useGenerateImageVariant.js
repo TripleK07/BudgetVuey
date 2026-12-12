@@ -4,9 +4,9 @@ import { useThemeConfig } from '@core/composable/useThemeConfig'
 const { skin } = useThemeConfig()
 
 // composable function to return the image variant as per the current theme and skin
-export const useGenerateImageVariant = (imgLight, imgDark, imgLightBordered, imgDarkBordered, bordered = false) => {
+export function useGenerateImageVariant(imgLight, imgDark, imgLightBordered, imgDarkBordered, bordered = false) {
   const { global } = useTheme()
-  
+
   return computed(() => {
     if (global.name.value === 'light') {
       if (skin.value === 'bordered' && bordered)
@@ -14,11 +14,6 @@ export const useGenerateImageVariant = (imgLight, imgDark, imgLightBordered, img
       else
         return imgLight
     }
-    if (global.name.value === 'dark') {
-      if (skin.value === 'bordered' && bordered)
-        return imgDarkBordered
-      else
-        return imgDark
-    }
+    return (skin.value === 'bordered' && bordered) ? imgDarkBordered : imgDark
   })
 }

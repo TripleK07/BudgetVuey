@@ -1,9 +1,3 @@
-/**
- * Return if user is logged in
- * This is completely up to you and how you want to store the token in your frontend application
- * e.g. If you are using cookies to store the application please update this function
- */
-
 import { getAuth, onAuthStateChanged } from 'firebase/auth'
 import { useUserDataStore } from '@/stores/userDataStore'
 import { getLedgerByUserIdService } from '@/services/LedgerService'
@@ -23,20 +17,8 @@ function getCurrentFirebaseUser() {
 }
 
 export async function isUserLoggedIn() {
-  const jsonString = localStorage.getItem('userData')
-  const accessToken = localStorage.getItem('accessToken')
-  if (!jsonString || !accessToken)
-    return false
-
-  let userData = null
-  try {
-    userData = JSON.parse(jsonString)
-  }
-  catch {
-    return false
-  }
-
-  const userId = userData?.user?.id
+  const userDataStore = useUserDataStore()
+  const userId = userDataStore.user?.id
   if (!userId)
     return false
 
@@ -44,29 +26,19 @@ export async function isUserLoggedIn() {
   if (!firebaseUser || firebaseUser.uid !== userId)
     return false
 
-  const userDataStore = useUserDataStore()
+  if (userDataStore.user.id !== userId)
+    return false
 
-  if (!userData.ledger?.id) {
-    try {
-      const ledgerResponse = await getLedgerByUserIdService(userId)
-      if (ledgerResponse?.ledger)
-        userDataStore.switchLedger(ledgerResponse.ledger)
-    }
-    catch (error) {
-      console.error('Failed to load ledger during route guard:', error)
-    }
-  }
-
-  if (!userData.preferences?.id) {
-    try {
-      const prefResponse = await getPreferenceByUserIdService(userId)
-      if (prefResponse?.preference)
-        userDataStore.updatePreference(prefResponse.preference)
-    }
-    catch (error) {
-      console.error('Failed to load preferences during route guard:', error)
-    }
-  }
+  const [ledger, preferences] = await Promise.all([
+    userDataStore.ledger?.id ? null : getLedgerByUserIdService(userId),
+    userDataStore.preferences?.id ? null : getPreferenceByUserIdService(userId),
+  ])
+  if (getAuth().currentUser?.uid !== userId)
+    return false
+  if (ledger?.ledger)
+    userDataStore.switchLedger(ledger.ledger)
+  if (preferences?.preference)
+    userDataStore.updatePreference(preferences.preference)
 
   return true
 }

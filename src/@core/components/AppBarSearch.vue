@@ -64,7 +64,7 @@ watch([
 })
 
 // 👉 clear search result and close the dialog
-const clearSearchAndCloseDialog = () => {
+function clearSearchAndCloseDialog() {
   emit('update:isDialogVisible', false)
   emit('update:searchQuery', '')
 }
@@ -74,22 +74,23 @@ watchEffect(() => {
     searchResults.value = []
 })
 
-const getFocusOnSearchList = e => {
+function getFocusOnSearchList(e) {
   if (e.key === 'ArrowDown') {
     e.preventDefault()
     refSearchList.value?.focus('next')
-  } else if (e.key === 'ArrowUp') {
+  }
+  else if (e.key === 'ArrowUp') {
     e.preventDefault()
     refSearchList.value?.focus('prev')
   }
 }
 
-const dialogModelValueUpdate = val => {
+function dialogModelValueUpdate(val) {
   emit('update:isDialogVisible', val)
   emit('update:searchQuery', '')
 }
 
-const resolveCategories = val => {
+function resolveCategories(val) {
   if (val === 'dashboards')
     return 'Dashboards'
   if (val === 'appsPages')
@@ -100,7 +101,7 @@ const resolveCategories = val => {
     return 'Forms Tables'
   if (val === 'chartsMisc')
     return 'Charts Misc'
-  
+
   return 'Misc'
 }
 </script>

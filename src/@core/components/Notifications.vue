@@ -28,7 +28,7 @@ const emit = defineEmits([
 
 const isAllMarkRead = computed(() => props.notifications.some(item => item.isSeen === false))
 
-const markAllReadOrUnread = () => {
+function markAllReadOrUnread() {
   const allNotificationsIds = props.notifications.map(item => item.id)
   if (!isAllMarkRead.value)
     emit('unread', allNotificationsIds)
