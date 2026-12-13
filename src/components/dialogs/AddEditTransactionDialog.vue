@@ -45,6 +45,16 @@ const payment = computed(() => payments.value.find(p => p.id === draft.payment_t
 const date = computed(() =>
   draft.day === isoDay(original.date) ? original.date : new Date(`${draft.day}T00:00:00`),
 )
+const calendarOpen = ref(false)
+const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' })
+
+function selectDay(day) {
+  if (day) {
+    draft.day = isoDay(day)
+    calendarOpen.value = false
+  }
+}
+
 const guidance = ref('')
 const categoriesReady = ref(false)
 const methodsReady = ref(false)
@@ -280,7 +290,38 @@ async function commit(remove = false) {
         <p v-if="isExpense && methodsReady && !payments.length">
           Add a payment method from the account menu first.
         </p>
-        <label>
+        <VMenu
+          v-if="$vuetify.display.width > 900"
+          v-model="calendarOpen"
+          :close-on-content-click="false"
+          location="bottom start"
+          :offset="6"
+          min-width="0"
+        >
+          <template #activator="{ props: calendarProps }">
+            <label>
+              Date
+              <button
+                v-bind="calendarProps"
+                type="button"
+                class="between date-trigger"
+                :aria-label="`Date, ${dateFormat.format(date)}`"
+              >
+                {{ dateFormat.format(date) }}
+                <VIcon icon="tabler-calendar" size="20" />
+              </button>
+            </label>
+          </template>
+          <VDatePicker
+            :model-value="date"
+            color="primary"
+            hide-header
+            elevation="6"
+            rounded="lg"
+            @update:model-value="selectDay"
+          />
+        </VMenu>
+        <label v-else>
           Date
           <input v-model="draft.day" type="date" required>
         </label>

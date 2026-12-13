@@ -4,8 +4,14 @@ A **personal expense tracker** designed to help you monitor your spending, manag
 
 > **Hobby project — free to fork or clone!**
 
+## Where to start
 
-
+- `src/main.js` starts the app. `src/router/index.js` applies the layouts and sign-in checks to routes generated from `src/pages/`.
+- `src/layouts/default.vue` defines both the desktop sidebar and the mobile menu. The profile menu lives in `src/layouts/components/UserProfile.vue`.
+- `src/components/` holds shared controls and edit dialogs. `src/views/` holds parts of individual screens, including transaction lists and date pickers.
+- `src/stores/` holds Pinia state. Follow a page's service imports into `src/services/` to see how it reads and writes Firebase data.
+- `src/styles/global.css` contains app styles. `src/@core/` and `src/@layouts/` contain shared theme code.
+- `tests/` contains regression tests. Run `npm test`, `npm run lint:check`, and `npm run build` before committing.
 
 ## ⚡ Features
 

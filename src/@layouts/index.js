@@ -48,5 +48,4 @@ export function createLayouts(userConfig) {
   }
 }
 export const injectionKeyIsVerticalNavHovered = Symbol('isVerticalNavHovered')
-export * from './components'
 export { useLayouts } from './composable/useLayouts'

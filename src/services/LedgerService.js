@@ -126,7 +126,7 @@ export async function createDefaultLedgerService(user_id) {
     if (querySnapshot.empty) {
       const data = {
         name: 'Personal',
-        description: 'This is default ledger for your personal expenses',
+        description: 'Default ledger for your personal expenses',
         created_date: new Date(),
         created_by: user_id,
         last_updated_date: new Date(),

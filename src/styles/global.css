@@ -107,9 +107,6 @@ body :focus-visible {
   border-radius: 10px;
   margin-bottom: 4px;
 }
-.book aside nav a:nth-child(4) {
-  margin-top: 26px;
-}
 .book .dock-more.active,
 .book .dock-more[aria-expanded="true"],
 .book nav a.router-link-active,
@@ -208,7 +205,7 @@ button:disabled {
 .month-field input,
 .filters input,
 .panel select,
-.editor label > :is(input, select),
+.editor label > :is(input, select, .date-trigger),
 .editor details > textarea {
   background: rgb(var(--v-theme-surface));
   color: inherit;
@@ -502,7 +499,7 @@ button:disabled {
   font-weight: 500;
   min-width: 0;
 }
-.editor label > :is(input, select),
+.editor label > :is(input, select, .date-trigger),
 .editor details > textarea {
   box-sizing: border-box;
   width: 100%;

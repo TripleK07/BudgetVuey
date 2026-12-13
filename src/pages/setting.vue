@@ -8,7 +8,7 @@ const store = useUserDataStore()
 const prefs = computed(() => store.preferences)
 const saving = ref(false)
 const error = ref(false)
-const example = computed(() => (12345.67).toLocaleString('en-US', {
+const example = computed(() => (12345.43).toLocaleString('en-US', {
   minimumFractionDigits: prefs.value.fractionDigit,
   maximumFractionDigits: prefs.value.fractionDigit,
   useGrouping: prefs.value.thousand_separator,
