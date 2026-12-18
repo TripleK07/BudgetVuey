@@ -3,38 +3,55 @@ import {
   deleteDoc,
   doc,
   getDoc,
-  orderBy,
-  query,
   runTransaction,
 } from 'firebase/firestore'
 import { clearReadCache, getCachedDocs } from '@/services/ReadService'
 import { db } from '@/firebase'
 import { useUserDataStore } from '@/stores/userDataStore'
 
-// 👉 Fetching Budget
+function budgetDate(id, data) {
+  const date = data.date?.toDate?.()
+  const key = data.monthKey ?? id
+  if (!/^(0[1-9]|1[0-2])\d{4}$/.test(key))
+    return date
+
+  const keyed = new Date(Number(key.slice(2)), Number(key.slice(0, 2)) - 1, 1)
+  // Legacy picker saved local midnight on day one. A reader farther west
+  // may see the last day of the previous month. Preserve actual month edits.
+  if (data.monthKey || !date || (date < keyed && keyed - date <= 26 * 60 * 60 * 1000))
+    return keyed
+  return date
+}
+
 export async function getAllBudgetsService() {
   try {
-    const user = useUserDataStore().getUserProfile()
-    const ledger = useUserDataStore().getLedger()
-    if (user.id) {
-      const userDocRef = doc(db, 'users', user.id, 'Ledgers', ledger.id)
-      const BudgetCollectionRef = collection(userDocRef, 'Budgets')
-      const q = query(
-        BudgetCollectionRef,
-        orderBy('last_updated_date', 'desc'),
-      )
-      const BudgetSnapshot = await getCachedDocs(q)
+    const store = useUserDataStore()
+    const userId = store.getUserProfile()?.id
+    const ledgerId = store.getLedger()?.id
+    if (!userId || !ledgerId)
+      return { success: false, budgets: [] }
 
-      const budgets = BudgetSnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-      }))
-      return { success: true, budgets }
-    }
-    return { success: false, budgets: null }
+    // Firestore orderBy excludes older records missing last_updated_date.
+    const snapshot = await getCachedDocs(collection(db, 'users', userId, 'Ledgers', ledgerId, 'Budgets'))
+    const budgets = []
+    snapshot.forEach((item) => {
+      const data = item.data()
+      const date = budgetDate(item.id, data)
+      if (date && Number.isFinite(date.getTime())) {
+        budgets.push({
+          id: item.id,
+          date,
+          amount: Number(data.amount ?? 0),
+          updated: data.last_updated_date?.toMillis?.() ?? 0,
+        })
+      }
+    })
+    budgets.sort((a, b) => b.updated - a.updated || b.date - a.date)
+    return { success: true, budgets }
   }
   catch (error) {
-    console.error('Error fetching payment types: ', error)
+    console.error('Error fetching budgets:', error)
+    return { success: false, budgets: [] }
   }
 }
 
@@ -57,38 +74,17 @@ export async function getBudgetByIdService(budget_id) {
 
 export async function getBudgetsForYearService(year) {
   const monthlyBudgets = Array(12).fill(0)
-  try {
-    const user = useUserDataStore().getUserProfile()
-    const ledger = useUserDataStore().getLedger()
-    if (!user?.id || !ledger?.id)
-      return { success: false, monthlyBudgets }
-
-    const budgetCollectionRef = collection(db, 'users', user.id, 'Ledgers', ledger.id, 'Budgets')
-    const snapshot = await getCachedDocs(budgetCollectionRef)
-    // Older edits changed the date without moving the MMYYYY document.
-    const updated = Array(12).fill(-Infinity)
-    snapshot.forEach((item) => {
-      const data = item.data()
-      const date = data.date?.toDate?.()
-      const month = date ? date.getMonth() : Number(item.id.slice(0, 2)) - 1
-      const budgetYear = date ? date.getFullYear() : Number(item.id.slice(2))
-      if (budgetYear !== year || !(month >= 0 && month < 12))
-        return
-
-      // If legacy edits produced duplicates, show the latest without deleting either.
-      const timestamp = data.last_updated_date?.toMillis?.() ?? 0
-      if (timestamp >= updated[month]) {
-        monthlyBudgets[month] = Number(data.amount ?? 0)
-        updated[month] = timestamp
-      }
-    })
-
-    return { success: true, monthlyBudgets }
+  const { success, budgets } = await getAllBudgetsService()
+  // Newest first, so legacy duplicates cannot overwrite a newer edit.
+  const seen = new Set()
+  for (const { date, amount } of budgets) {
+    const month = date.getMonth()
+    if (date.getFullYear() === year && !seen.has(month)) {
+      monthlyBudgets[month] = amount
+      seen.add(month)
+    }
   }
-  catch (error) {
-    console.error('Error fetching yearly budgets: ', error)
-    return { success: false, monthlyBudgets }
-  }
+  return { success, monthlyBudgets }
 }
 
 // delete to firebase
@@ -125,7 +121,7 @@ export async function upsertBudgetService({ id, date, amount }) {
       if (source && !existing.exists())
         return { success: false, message: 'This budget no longer exists. Reload the budget list.' }
 
-      const changes = { date, amount, last_updated_date: new Date(), last_updated_by: userId }
+      const changes = { date, monthKey: key, amount, last_updated_date: new Date(), last_updated_by: userId }
       if (id === key) {
         transaction.update(destination, changes)
       }

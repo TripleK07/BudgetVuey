@@ -1,121 +1,77 @@
-# <img src="./src/assets/images/logo.svg" alt="Expense Tracker Logo" width="30"> Personal Expense Tracker
+# <img src="./src/assets/images/logo.svg" alt="Expense Tracker Logo" width="30"> BudgetVuey
+BudgetVuey is a personal finance app for tracking income, expenses, and monthly budgets. Keep separate ledgers for everyday spending, trips, or projects, and see how upcoming transactions could affect each budget.
 
-A **personal expense tracker** designed to help you monitor your spending, manage budgets, and stay on top of your finances. The app is built using **Vue 3** and **Firebase**, and includes notifications to remind you to log daily transactions.
+Built with Vue 3, Vuetify, Pinia, Vite, and Firebase.
 
-> **Hobby project — free to fork or clone!**
+## Features
 
+| Area | What you can do |
+| --- | --- |
+| Overview | Check your remaining budget, compare monthly spending across the year, and see recent transactions. View forecasts separately from recorded totals. |
+| Transactions | Add, edit, and delete income and expenses. Search by date range, category, or payment method and check net income for the selected period. |
+| Budgets | Set a monthly spending limit and track how much you have left or how far you’ve gone over. |
+| Recurring | Schedule rent, subscriptions, salary, and installments. Review possible matches with transactions you’ve already saved. |
+| Ledgers | Switch between separate sets of transactions and budgets. Manage categories and payment methods for each ledger. |
+| Settings | Choose a theme, set the thousands separator, and configure a daily reminder. |
 
+BudgetVuey works in a desktop or mobile browser and can be installed as a progressive web app (PWA). An internet connection is required.
 
+## Getting started with BudgetVuey
 
-## ⚡ Features
+1. Create or select a ledger, then set up your categories and payment methods.
+2. Open **Budgets** and select **+** to set your monthly budget.
+3. Choose **Add Transaction** on desktop or the center **+** on mobile to record income or an expense.
+4. Open **Overview** to check your budget or **Transactions** (**History** on mobile) to find a specific entry.
 
-- **Dashboard** – overview of your expenses and budget
-- **Ledger** – track expenses by events or projects for detailed accounting
-- **Transactions** – add, edit, and delete transactions
-- **Budget Management** – set monthly budgets and track spending  
-- **Payment Types** – manage multiple payment methods (cash, card, etc.)
-- **Categories** – categorize your transactions for better analysis
-- **Notifications** – daily reminder to log transactions
+### Recurring transactions
 
+Open **Recurring** from the sidebar or **More** on mobile, then select **+**. You can also choose **Make recurring** when adding or editing a transaction. If you start from an existing transaction, the schedule begins on the next upcoming date. Only future payments count toward its limit.
 
+- **Timing** — Repeat weekly, monthly, yearly, or at a custom interval. If a date is missing from a month, BudgetVuey uses that month’s last day.
+- **Recording** — Fixed amounts can be recorded automatically or confirmed each time. Variable amounts use an estimate and always require confirmation. Automatic recording only creates ledger entries. It never moves money.
+- **Reminders** — BudgetVuey checks the active ledger when you open the app, switch ledgers, or refresh. Upcoming and overdue items appear separately.
+- **Ending** — Keep a schedule running indefinitely, choose an inclusive end date, or stop after a set number of completed transactions. Skipped dates don’t count. You can extend an ongoing schedule or pause and resume it manually. Completed schedules are read-only under **Archived**. Create a new schedule to start again.
 
-## 🛠 Tech Stack
+### When to use Review
 
-- **Frontend:** Vue 3  
-- **Backend / Database:** Firebase Firestore  
-- **Authentication:** Firebase Auth  
-- **Notifications:** Firebase Cloud Messaging
+For example, if you already recorded rent before creating a rent schedule, choose **Review** and link the saved payment. This avoids counting rent twice. If the payment is unrelated, record a new transaction instead.
 
+BudgetVuey suggests transactions in the same category and direction (income or expense) within 14 days before or after the scheduled date. Amounts can differ. The closest scheduled date takes priority, and you decide whether to link the entries.
 
+## Local development
 
-## 📊 Architecture Overview
+Use Node.js 24.12 or newer and npm 11. From the repository root, install the locked dependencies and create a local configuration file if you don’t already have one.
 
-```mermaid
-flowchart LR
-    User --> VueApp
-    VueApp --> FirebaseAuth
-    VueApp --> FirestoreDB
-    FirestoreDB --> VueApp
-    FirebaseAuth --> VueApp
-```
-
-- **VueApp** – handles UI, transactions, dashboards, budgets  
-- **FirestoreDB** – stores transactions, categories, budgets, and user data  
-- **FirebaseAuth** – user authentication and security
-
-
-
-## 🔧 Installation
-
-1. Clone the repository:
-
-```bash
-git clone https://github.com/TripleK07/BudgetVuey.git
-```
-
-2. Navigate to the project folder:
-
-```bash
-cd BudgetVuey
-```
-
-3. Use Node.js 24.12 or newer and npm 11. Install the locked dependencies.
-
-```bash
+```sh
 npm ci
+cp -n .env.example .env
 ```
 
-4. Configure Firebase:
+Complete the local configuration for your Firebase project, then start the development server.
 
-- Create a Firebase project
-- Add Firebase values to `.env` (see below)
-- Add the same values into `public/firebase-config.js` for background notifications (service worker scope)
-
-5. Run the development server:
-
-```bash
+```sh
 npm run dev
 ```
 
-Open [http://127.0.0.1:5173](http://127.0.0.1:5173) in the browser. For phone testing on a trusted network, use `npm run dev:lan` and the network URL printed by Vite. Stop it after testing.
+Open [BudgetVuey locally](http://127.0.0.1:5173).
 
-## Security checks before release
+### Development commands
 
-Use `npm test`, `npm run lint:check`, `npm audit`, and `npm run build`. Confirm the deployment environment uses Node.js 24.12 or newer. Review the [Firestore rules and release checklist](docs/SECURITY.md) before deploying.
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Run the unit and regression tests. |
+| `npm run lint:check` | Check code style without modifying files. |
+| `npm run build` | Build the production app in `dist/`. |
+| `npm run preview` | Preview the production build locally. |
 
+## Project structure
 
-
-## 🔑 Environment Variables
-
-Create a `.env` file in the root directory and add:
-
-```bash
-cp .env.example .env
-```
-
-```
-VITE_FIREBASE_API_KEY=your_api_key
-VITE_FIREBASE_AUTH_DOMAIN=your_project_id.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=your_project_id
-VITE_FIREBASE_STORAGE_BUCKET=your_project_id.appspot.com
-VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-VITE_FIREBASE_APP_ID=your_app_id
-VITE_FIREBASE_MEASUREMENT_ID=your_measurement_id
-VITE_FIREBASE_VAPID_KEY=your_web_push_certificate_key_pair
-```
-
-For FCM background notifications, also populate `public/firebase-config.js` with the same Firebase project values.
-
-
-
-## 💡 Future Improvements
-
-- Dark mode support  
-- Analytics dashboard with charts  
-- Recurring transactions and budgets  
-- Export to CSV / PDF  
-- Multi-currency support
-
-## Firestore performance and roadmap
-
-See [Firestore read reductions and future improvements](docs/FIRESTORE_IMPROVEMENTS.md) for the memory-only read policy, aggregation-index deployment, verification steps, and longer-term recommendations.
+| Directory | Contents |
+| --- | --- |
+| [src/pages](src/pages/) | Page components and file-based routes |
+| [src/layouts](src/layouts/) | Desktop and mobile navigation |
+| [src/components](src/components/) and [src/views](src/views/) | Shared controls, dialogs, and sections of individual pages |
+| [src/recurring](src/recurring/) | Scheduling, transaction matching, and forecasts |
+| [src/stores](src/stores/) and [src/services](src/services/) | Pinia stores and Firebase data access |
+| [src/styles](src/styles/) | Global styles and theme settings |
+| [tests](tests/) | Automated tests |

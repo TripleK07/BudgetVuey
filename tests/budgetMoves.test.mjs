@@ -65,3 +65,23 @@ test('moving to an occupied month leaves both budgets intact', async () => {
   assert.equal(records['032026'].amount, 100)
   assert.equal(records['122026'].amount, 200)
 })
+
+test('January stays in both views when midnight reads as December in another zone', async () => {
+  const service = fixture({ '012026': { date: new Date(2025, 11, 31, 22, 30), amount: 500 } })
+  const { budgets } = await service.getAllBudgetsService()
+  assert.equal(budgets[0].date.getFullYear(), 2026)
+  assert.equal(budgets[0].date.getMonth(), 0)
+  assert.equal((await service.getBudgetsForYearService(2026)).monthlyBudgets[0], 500)
+  assert.equal((await service.getBudgetsForYearService(2025)).monthlyBudgets[11], 0)
+})
+
+test('January save records a stable month and remains readable alongside legacy records', async () => {
+  const records = { '022026': { amount: 200 } }
+  const service = fixture(records)
+  const result = await service.upsertBudgetService({ date: new Date(2026, 0, 1), amount: 150 })
+  assert.equal(result.success, true)
+  assert.equal(records['012026'].monthKey, '012026')
+  assert.equal((await service.getAllBudgetsService()).budgets.length, 2)
+  const { monthlyBudgets } = await service.getBudgetsForYearService(2026)
+  assert.deepEqual([...monthlyBudgets.slice(0, 2)], [150, 200])
+})

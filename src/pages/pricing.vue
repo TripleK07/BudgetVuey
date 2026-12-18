@@ -1,6 +1,6 @@
 <script setup>
 function donate() {
-  window.open('https://buymeacoffee.com/triplek', '_blank', 'noopener,noreferrer')
+  window.open('https://buymeacoffee.com/epicpixellab', '_blank', 'noopener,noreferrer')
 }
 </script>
 
@@ -111,6 +111,5 @@ function donate() {
 </style>
 
 <style scoped>
-.coffee-action, .coffee-action :deep(.v-icon) { color: rgb(var(--v-theme-primary)) !important; }
 .coffee-action { background: rgba(var(--v-theme-primary), .1); }
 </style>

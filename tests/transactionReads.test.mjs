@@ -223,3 +223,28 @@ test('year chart fallback handles missing index and excludes income', async () =
   assert.equal(result.monthlyExpenses[5], 4)
   assert.equal(metrics.documents, 3)
 })
+
+test('category limits reuse the overview through the last millisecond and refresh after writes', async () => {
+  const last = new Date(year, 1, 0, 23, 59, 59, 999)
+  const { service, metrics } = fixture([
+    { ...row(0, 15), date: last },
+    row(0, 80, 'Income'),
+    row(1, 25),
+  ])
+  const overview = service.getMonthlyExpenseBreakdowns(from)
+  const chart = service.getMonthlyExpensesForYear(year)
+  const limit = await service.getMonthlyExpenseBreakdowns(last)
+  assert.equal(limit.byCategory.Food, 15)
+  assert.equal((await chart).monthlyExpenses[0], 15)
+  assert.equal(limit, await overview)
+  assert.equal(await service.getMonthlyExpenseBreakdowns(new Date(year, 0, 12)), limit)
+  assert.equal(metrics.reads, 1)
+  assert.equal(metrics.aggregates, 11)
+
+  const next = await service.getMonthlyExpenseBreakdowns(new Date(year, 1, 1))
+  assert.equal(next.byCategory.Food, 25)
+  assert.equal(metrics.reads, 2)
+  await service.deleteTransactionService('0')
+  assert.notEqual(await service.getMonthlyExpenseBreakdowns(last), limit)
+  assert.equal(metrics.reads, 3)
+})

@@ -9,14 +9,14 @@ const budgets = ref()
 const budget = ref()
 const isVisibleEditDialog = ref()
 
-watch(userStore.ledger, () => {
-  isVisibleEditDialog.value = false
-  loadData()
-}, { deep: true })
+const failed = ref(false)
+let request = 0
 
-onBeforeMount(() => {
+watch([() => userStore.user.id, () => userStore.ledger.id], () => {
+  isVisibleEditDialog.value = false
+  budgets.value = undefined
   loadData()
-})
+}, { immediate: true })
 
 function showBudgetDialog(item) {
   isVisibleEditDialog.value = true
@@ -40,29 +40,31 @@ function showBudgetDialog(item) {
 }
 
 async function loadData() {
+  const current = ++request
+  failed.value = false
   const response = await getAllBudgetsService()
-  if (response.success) {
-    budgets.value = response.budgets.map((data) => {
-      return {
-        id: data.id,
-        date: new Date(data.date.seconds * 1000),
-        amount: data.amount,
-      }
-    })
-  }
+  if (current !== request)
+    return
+  failed.value = !response.success
+  budgets.value = response.budgets
 }
 </script>
 
 <template>
-  <VCard title="Budgets" subtitle="Organize your budget for better insights.">
-    <template #append>
-      <div class="mt-n2">
-        <v-btn icon="tabler-plus" aria-label="Add budget" size="44" @click="showBudgetDialog()" />
-      </div>
-    </template>
-
+  <AddPageTitle title="Budgets" label="Add budget" @add="showBudgetDialog()" />
+  <VCard>
     <VCardText>
-      <VList class="card-list">
+      <div v-if="failed" role="alert">
+        Couldn’t load budgets for {{ userStore.ledger.name }}.
+        <VBtn variant="text" @click="loadData">
+          Retry
+        </VBtn>
+      </div>
+      <VProgressLinear v-else-if="!budgets" indeterminate aria-label="Loading budgets" />
+      <p v-else-if="!budgets.length">
+        No budgets found in {{ userStore.ledger.name }}.
+      </p>
+      <VList v-else class="card-list">
         <template v-for="(item, index) in budgets" :key="item.id">
           <VListItem @click="showBudgetDialog(item)">
             <template #prepend>

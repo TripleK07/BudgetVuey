@@ -1,33 +1,43 @@
 <script setup>
 import { useOnline } from '@vueuse/core'
+import { dayKey, localDate } from '@/recurring/calendar.mjs'
+import ScheduleFields from '@/recurring/ScheduleFields.vue'
+import { useRecurringEditor } from '@/recurring/useRecurringEditor'
 import { getAllCategoriesService } from '@/services/CategoryService'
 import { getAllPaymentTypesService } from '@/services/PaymentTypeService'
 import {
   deleteTransactionService,
-  getTotalAmtByCategory,
+  getMonthlyExpenseBreakdowns,
   upsertTransactionService,
 } from '@/services/TransactionService'
 import { formattedMoney, positiveAmountRule } from '@/helper/format'
-import { getStartAndEndOfMonth } from '@/helper/utils'
 import { useUserDataStore } from '@/stores/userDataStore'
 
 const props = defineProps({ transaction: { type: Object, required: true } })
 const emit = defineEmits(['close', 'completed'])
 const user = useUserDataStore()
 const original = props.transaction
-function isoDay(d) {
-  return [
-    d.getFullYear(),
-    String(d.getMonth() + 1).padStart(2, '0'),
-    String(d.getDate()).padStart(2, '0'),
-  ].join('-')
-}
+const form = ref(null)
 const draft = reactive({
   category_id: '',
   payment_type_id: '',
   ...original,
-  day: isoDay(original.date),
+  day: dayKey(original.date),
 })
+const { make, future, selectedKeys, choices, settings, activeRow, minimum, existingMatches, submit, scheduleBusy } = useRecurringEditor(original, draft)
+const editableOccurrence = computed(() => activeRow.value && ['Active', 'Paused'].includes(activeRow.value.schedule.status))
+const error = ref('')
+const checking = ref(!!original.row)
+async function review() {
+  checking.value = true
+  try {
+    await existingMatches()
+    checking.value = false
+  }
+  catch {
+    error.value = 'Couldn’t check for existing payments. Close and retry.'
+  }
+}
 const type = ref(original.category_type || 'Expense')
 const isExpense = computed(() => type.value === 'Expense')
 const categories = ref([])
@@ -36,14 +46,15 @@ const payments = ref([])
 const loading = ref(true)
 const online = useOnline()
 const saving = ref(false)
-const error = ref('')
 const confirmDelete = ref(false)
+if (original.row)
+  review()
 const category = computed(() =>
   categories.value.find(c => c.id === draft.category_id && c.type === type.value),
 )
 const payment = computed(() => payments.value.find(p => p.id === draft.payment_type_id))
 const date = computed(() =>
-  draft.day === isoDay(original.date) ? original.date : new Date(`${draft.day}T00:00:00`),
+  draft.day === dayKey(original.date) ? original.date : localDate(draft.day),
 )
 const guidance = ref('')
 const categoriesReady = ref(false)
@@ -106,8 +117,7 @@ watch(
     guidance.value = ''
     if (!c || c.type !== 'Expense' || !c.budget || !Number.isFinite(d.getTime()))
       return
-    const { from, to } = getStartAndEndOfMonth(d)
-    const result = await getTotalAmtByCategory(from, to)
+    const result = await getMonthlyExpenseBreakdowns(d)
     if (stale)
       return
     if (!result.success) {
@@ -116,11 +126,12 @@ watch(
     }
     const included
       = original.id
+      && original.category_type === 'Expense'
       && original.category_description === c.description
-      && original.date >= from
-      && original.date <= to
+      && original.date.getFullYear() === d.getFullYear()
+      && original.date.getMonth() === d.getMonth()
     spent.value
-      = (result.transactionByCategory[c.description] ?? 0) - (included ? Number(original.amount) : 0)
+      = (result.byCategory[c.description] ?? 0) - (included ? Number(original.amount) : 0)
   },
   { immediate: true },
 )
@@ -132,9 +143,15 @@ function warn(event) {
   }
 }
 useEventListener(window, 'beforeunload', warn)
-async function commit(remove = false) {
-  if (saving.value || !online.value)
+async function commit(remove = false, choice = null) {
+  if (saving.value || !online.value || scheduleBusy.value || checking.value)
     return
+  if (!remove && choice && !form.value.reportValidity())
+    return
+  if (!remove && make.value && settings.ending === 'Date' && (!settings.until || settings.until < minimum.value)) {
+    error.value = `Choose an end date on or after ${minimum.value}.`
+    return
+  }
   if (!remove && (!category.value || (isExpense.value && !payment.value))) {
     error.value = isExpense.value
       ? 'Choose a category and payment method.'
@@ -144,25 +161,34 @@ async function commit(remove = false) {
   saving.value = true
   error.value = ''
   try {
-    const result = remove
-      ? await deleteTransactionService(original.id)
-      : await upsertTransactionService({
-        id: original.id ?? null,
-        amount: Number(draft.amount),
-        date: date.value,
-        description: draft.description.trim(),
-        remark: draft.remark ?? '',
-        category_id: category.value.id,
-        category_type: category.value.type,
-        category_description: category.value.description,
-        ...(isExpense.value && {
-          payment_type_id: payment.value.id,
-          payment_type_name: payment.value.name,
-        }),
-      })
+    const entry = remove
+      ? null
+      : {
+          amount: Number(draft.amount),
+          description: draft.description.trim(),
+          remark: draft.remark ?? '',
+          category_id: category.value.id,
+          category_type: category.value.type,
+          category_description: category.value.description,
+          ...(isExpense.value && {
+            payment_type_id: payment.value.id,
+            payment_type_name: payment.value.name,
+          }),
+        }
+    const handled = await submit(entry, date.value, remove, choice)
+    if (handled === 'review') {
+      form.value.querySelector('fieldset')?.scrollTo(0, 0)
+      form.value?.scrollTo(0, 0)
+      return
+    }
+    const result = handled
+      ? { success: true }
+      : remove
+        ? await deleteTransactionService(original.id)
+        : await upsertTransactionService({ ...entry, id: original.id ?? null, date: date.value })
     if (!result?.success)
       throw new Error('Transaction request failed')
-    emit('completed', remove ? 'deleted' : 'saved', date.value)
+    emit('completed', handled || (remove ? 'deleted' : 'saved'), date.value)
   }
   catch {
     error.value = remove
@@ -180,22 +206,47 @@ async function commit(remove = false) {
     :model-value="true"
     persistent
     :fullscreen="$vuetify.display.width <= 900"
-    :width="$vuetify.display.width <= 900 ? '100%' : 490"
+    :width="$vuetify.display.width <= 900 ? '100%' : 540"
     location="right"
     aria-labelledby="editor-title"
     @keydown.esc="!saving && emit('close')"
   >
-    <form class="editor" @submit.prevent="!confirmDelete && commit()">
+    <form ref="form" class="editor" @submit.prevent="!confirmDelete && commit()">
       <div class="between">
         <h2 id="editor-title">
-          {{ original.id ? 'Edit Transaction' : 'Add Transaction' }}
+          {{ original.settings ? 'Edit schedule' : original.scheduleOnly ? 'New schedule' : original.row ? 'Confirm payment' : original.id ? 'Edit Transaction' : 'Add Transaction' }}
         </h2>
         <button type="button" aria-label="Close" :disabled="saving" @click="emit('close')">
           <VIcon icon="tabler-x" />
         </button>
       </div>
       <small>Ledger · {{ user.ledger.name }}</small>
-      <fieldset :disabled="saving || confirmDelete">
+      <fieldset :disabled="saving || confirmDelete" :inert="saving || confirmDelete">
+        <template v-if="choices.length">
+          <strong>Possible matches · closest date first</strong>
+          <small v-if="make && !original.row">Choosing a match uses the existing schedule. To start a new one, choose Create separate schedule.</small>
+          <template v-for="c in choices" :key="c.item.id || c.row.key">
+            <AppSelect
+              v-if="c.alternatives?.length > 1"
+              label="Scheduled date"
+              :model-value="selectedKeys[c.item.id] || c.alternatives[0].key"
+              :items="c.alternatives"
+              item-title="day"
+              item-value="key"
+              hide-details
+              @update:model-value="selectedKeys[c.item.id] = $event"
+            />
+            <button type="button" class="link text-left" @click="commit(false, c)">
+              {{ c.label }} · {{ c.item.description }} · {{ c.item.day }} · {{ formattedMoney(c.item.amount) }}
+            </button>
+          </template>
+          <button type="button" class="link" @click="commit(false, 'separate')">
+            {{ original.row ? 'Record new payment' : make ? 'Create separate schedule' : 'Keep both' }}
+          </button>
+          <button type="button" @click="emit('close')">
+            Cancel
+          </button>
+        </template>
         <div class="switcher">
           <button
             v-for="kind in ['Expense', 'Income']"
@@ -208,7 +259,7 @@ async function commit(remove = false) {
           </button>
         </div>
         <label>
-          Amount
+          {{ original.row && original.row.schedule.variable ? 'Actual amount' : 'Amount' }}
           <input
             v-model.number="draft.amount"
             :autofocus="$vuetify.display.width > 900"
@@ -221,7 +272,12 @@ async function commit(remove = false) {
             placeholder="0.00"
           >
         </label>
-        <label>
+        <AppDateField
+          v-if="!(original.id && make)"
+          v-model="draft.day"
+          :label="original.scheduleOnly ? original.settings?.completed ? 'Next transaction date' : 'Start date' : 'Transaction date'"
+        />
+        <label class="editor-wide">
           Description
           <input v-model="draft.description" required pattern=".*\S.*">
         </label>
@@ -230,10 +286,9 @@ async function commit(remove = false) {
           {{ categoriesReady ? 'Retry loading payment methods' : 'Retry loading categories' }}
         </button>
         <AppSelect
-          v-if="$vuetify.display.width > 900"
           :model-value="draft.category_id || null"
           label="Category"
-          placeholder="Choose a category"
+          placeholder="Choose category"
           :items="availableCategories"
           item-title="description"
           item-value="id"
@@ -241,25 +296,11 @@ async function commit(remove = false) {
           hide-details
           @update:model-value="draft.category_id = $event"
         />
-        <label v-else>
-          Category
-          <select v-model="draft.category_id" required>
-            <option disabled value="">Choose a category</option>
-            <option v-for="c in availableCategories" :key="c.id" :value="c.id">
-              {{ c.description }}
-            </option>
-          </select>
-        </label>
-        <small v-if="spent !== null" :class="left < 0 ? 'cost' : 'gain'">
-          {{ formattedMoney(Math.abs(left)) }} {{ left < 0 ? 'over' : 'left in' }} this category’s
-          monthly budget
-        </small>
-        <small v-else-if="guidance">{{ guidance }}</small>
         <AppSelect
-          v-if="isExpense && $vuetify.display.width > 900"
+          v-if="isExpense"
           :model-value="draft.payment_type_id || null"
           label="Payment method"
-          placeholder="Choose a payment method"
+          placeholder="Choose method"
           :items="payments"
           item-title="name"
           item-value="id"
@@ -267,23 +308,42 @@ async function commit(remove = false) {
           hide-details
           @update:model-value="draft.payment_type_id = $event"
         />
-        <label v-else-if="isExpense">
-          Payment method
-          <select v-model="draft.payment_type_id" required>
-            <option disabled value="">Choose a payment method</option>
-            <option v-for="p in payments" :key="p.id" :value="p.id">{{ p.name }}</option>
-          </select>
-        </label>
+        <small v-if="spent !== null" :class="left < 0 ? 'cost' : 'gain'">
+          {{ formattedMoney(Math.abs(left)) }} {{ left < 0 ? 'over' : 'left in' }} this category’s
+          monthly budget
+        </small>
+        <small v-else-if="guidance">{{ guidance }}</small>
         <p v-if="categoriesReady && !availableCategories.length">
           Add an {{ type.toLowerCase() }} category from the account menu first.
         </p>
         <p v-if="isExpense && methodsReady && !payments.length">
           Add a payment method from the account menu first.
         </p>
-        <label>
-          Date
-          <input v-model="draft.day" type="date" required>
-        </label>
+        <AppSelect
+          v-if="editableOccurrence"
+          v-model="future"
+          class="editor-wide"
+          label="Apply to"
+          :items="[
+            { title: 'This occurrence only', value: false },
+            { title: 'This and future occurrences', value: true },
+          ]"
+          hide-details
+        />
+        <AppSelect
+          v-else-if="!activeRow && !original.scheduleOnly"
+          v-model="make"
+          label="Make recurring"
+          :items="[{ title: 'No', value: false }, { title: 'Yes', value: true }]"
+          hide-details
+        />
+        <template v-if="make">
+          <ScheduleFields :settings="settings" :minimum="minimum" />
+          <small v-if="original.id">Next occurrence {{ minimum }}. Only future payments count. The original entry stays unchanged.</small>
+          <small v-else-if="original.settings">Changes apply from {{ minimum }}. Recorded transactions stay unchanged.</small>
+          <small v-else-if="original.scheduleOnly">Past dates will be processed on save.</small>
+          <small v-else>Record this transaction now. Next occurrence {{ minimum }}.</small>
+        </template>
         <details :open="!!original.remark">
           <summary>Note (optional)</summary>
           <textarea v-model="draft.remark" aria-label="Note" />
@@ -305,13 +365,19 @@ async function commit(remove = false) {
             <button type="button" :disabled="saving" @click="confirmDelete = false">
               Cancel
             </button>
-            <button type="button" class="action danger" :disabled="saving || !online" @click="commit(true)">
-              {{ saving ? 'Deleting…' : 'Delete transaction' }}
+            <button type="button" class="action danger" :disabled="saving || !online" @click="commit('skipped')">
+              {{ saving ? 'Deleting…' : editableOccurrence ? 'Delete and skip' : 'Delete transaction' }}
             </button>
           </div>
+          <button v-if="editableOccurrence" type="button" class="link" :disabled="saving || !online" @click="commit('pending')">
+            Delete and mark as pending
+          </button>
         </template>
-        <button v-else class="action" :disabled="saving || !online || !validSetup" type="submit">
-          {{ saving ? 'Saving…' : 'Save transaction' }}
+        <p v-else-if="choices.length">
+          Choose an option above to continue.
+        </p>
+        <button v-else class="action" :disabled="saving || checking || scheduleBusy || !online || !validSetup" type="submit">
+          {{ saving ? 'Saving…' : checking ? 'Checking payments…' : original.scheduleOnly || (original.id && make) ? 'Save schedule' : 'Save transaction' }}
         </button>
       </footer>
     </form>

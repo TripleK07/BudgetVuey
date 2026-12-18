@@ -1,20 +1,21 @@
 <script setup>
-const themes = [
-  {
-    name: 'system',
-    icon: 'tabler-device-laptop',
-  },
-  {
-    name: 'light',
-    icon: 'tabler-sun-high',
-  },
-  {
-    name: 'dark',
-    icon: 'tabler-moon',
-  },
-]
+import { useThemeConfig } from '@core/composable/useThemeConfig'
+
+const { theme } = useThemeConfig()
 </script>
 
 <template>
-  <ThemeSwitcher :themes="themes" />
+  <VMenu width="312" location="bottom end" :offset="8">
+    <template #activator="{ props }">
+      <button
+        v-bind="props"
+        type="button"
+        class="toolbar-button"
+        :aria-label="`Choose theme, currently ${theme}`"
+      >
+        <VIcon icon="tabler-brightness-half" size="22" />
+      </button>
+    </template>
+    <ThemeSwitcher />
+  </VMenu>
 </template>

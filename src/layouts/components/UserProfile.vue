@@ -55,7 +55,7 @@ const userProfileList = [
     title: 'Pricing',
     to: '/pricing',
   },
-  { type: 'navItem', icon: 'tabler-help', title: 'FAQ', to: '/faq' },
+  { type: 'navItem', icon: 'tabler-help', title: 'Help Center', to: '/faq' },
   { type: 'navItem', icon: 'tabler-mail', title: 'Contact', to: '/contact' },
   { type: 'navItem', icon: 'tabler-info-circle', title: 'About', to: '/about' },
   { type: 'divider', title: 'app-divider' },
@@ -78,18 +78,11 @@ const userProfileList = [
   <AppNotice :model-value="Boolean(logoutError)" error @update:model-value="logoutError = ''">
     {{ logoutError }}
   </AppNotice>
-  <VBadge
-    dot
-    bordered
-    location="bottom right"
-    offset-x="3"
-    offset-y="3"
-    color="success"
-  >
+  <button type="button" class="toolbar-button" aria-label="Account menu">
     <VAvatar
-      class="cursor-pointer" role="button" tabindex="0" aria-label="Account menu" :color="!(userData && userData.avatar) ? 'primary' : undefined"
-      :variant="!(userData && userData.avatar) ? 'tonal' : undefined"
-      @keydown.enter="$event.currentTarget.click()"
+      size="36"
+      :color="!userData?.avatar ? 'primary' : undefined"
+      :variant="!userData?.avatar ? 'tonal' : undefined"
     >
       <VImg
         v-if="userData && userData.avatar"
@@ -99,86 +92,68 @@ const userProfileList = [
         v-else
         icon="tabler-user"
       />
-
-      <!-- SECTION Menu -->
-      <VMenu
-        activator="parent"
-        width="230"
-        location="bottom end"
-        offset="14px"
-      >
-        <VList>
-          <VListItem>
-            <template #prepend>
-              <VListItemAction start>
-                <VBadge
-                  dot
-                  location="bottom right"
-                  offset-x="3"
-                  offset-y="3"
-                  color="success"
-                  bordered
-                >
-                  <VAvatar
-                    :color="!(userData && userData.avatar) ? 'primary' : undefined"
-                    :variant="!(userData && userData.avatar) ? 'tonal' : undefined"
-                    @click="navigateToProfile"
-                  >
-                    <VImg
-                      v-if="userData && userData.avatar"
-                      :src="`/images/avatars/${userData.avatar}`"
-                    />
-                    <VIcon
-                      v-else
-                      icon="tabler-user"
-                    />
-                  </VAvatar>
-                </VBadge>
-              </VListItemAction>
-            </template>
-            <VListItemSubtitle>Welcome!</VListItemSubtitle>
-            <VListItemTitle class="font-weight-medium" style="font-size:.8rem;">
-              {{ userData.username || userData.email.replace('googlemail.com', 'gmail.com') }}
-            </VListItemTitle>
-          </VListItem>
-
-          <PerfectScrollbar :options="{ wheelPropagation: false }">
-            <template
-              v-for="item in userProfileList"
-              :key="item.title"
-            >
-              <VListItem
-                v-if="item.type === 'navItem' && ((item.title === 'Install App' && isPromptAvailable) || item.title !== 'Install App')"
-                :to="item.to"
-                @click="item.onClick && item.onClick()"
-              >
-                <template #prepend>
-                  <VIcon
-                    class="me-2"
-                    :icon="item.icon"
-                    size="22"
-                  />
-                </template>
-
-                <VListItemTitle>{{ item.title }}</VListItemTitle>
-
-                <template
-                  v-if="item.badgeProps"
-                  #append
-                >
-                  <VBadge v-bind="item.badgeProps" />
-                </template>
-              </VListItem>
-
-              <VDivider
-                v-if="item.type === 'divider'"
-                class="my-2"
-              />
-            </template>
-          </PerfectScrollbar>
-        </VList>
-      </VMenu>
-      <!-- !SECTION -->
     </VAvatar>
-  </VBadge>
+
+    <VMenu
+      activator="parent"
+      width="230"
+      location="bottom end"
+      offset="14px"
+    >
+      <VList>
+        <VListItem>
+          <template #prepend>
+            <VListItemAction start>
+              <VAvatar
+                :color="!(userData && userData.avatar) ? 'primary' : undefined"
+                :variant="!(userData && userData.avatar) ? 'tonal' : undefined"
+                @click="navigateToProfile"
+              >
+                <VImg
+                  v-if="userData && userData.avatar"
+                  :src="`/images/avatars/${userData.avatar}`"
+                />
+                <VIcon
+                  v-else
+                  icon="tabler-user"
+                />
+              </VAvatar>
+            </VListItemAction>
+          </template>
+          <VListItemSubtitle>Welcome!</VListItemSubtitle>
+          <VListItemTitle class="font-weight-medium" style="font-size:.8rem;">
+            {{ userData.username || userData.email.replace('googlemail.com', 'gmail.com') }}
+          </VListItemTitle>
+        </VListItem>
+
+        <PerfectScrollbar :options="{ wheelPropagation: false }">
+          <template
+            v-for="item in userProfileList"
+            :key="item.title"
+          >
+            <VListItem
+              v-if="item.type === 'navItem' && ((item.title === 'Install App' && isPromptAvailable) || item.title !== 'Install App')"
+              :to="item.to"
+              @click="item.onClick && item.onClick()"
+            >
+              <template #prepend>
+                <VIcon
+                  class="me-2"
+                  :icon="item.icon"
+                  size="22"
+                />
+              </template>
+
+              <VListItemTitle>{{ item.title }}</VListItemTitle>
+            </VListItem>
+
+            <VDivider
+              v-if="item.type === 'divider'"
+              class="my-2"
+            />
+          </template>
+        </PerfectScrollbar>
+      </VList>
+    </VMenu>
+  </button>
 </template>

@@ -14,7 +14,6 @@ import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 import './styles/global.css'
 
-// import { PerfectScrollbarPlugin } from 'vue3-perfect-scrollbar';
 import piniaPersist from 'pinia-plugin-persistedstate'
 
 // Safari can allow pinch gestures even with a fixed viewport scale.
@@ -57,7 +56,7 @@ loadFonts()
 // Create vue app
 const app = createApp(App)
 
-/// for install mobile app button (PWA)
+// Share the install prompt between login and the profile menu.
 const isPromptAvailable = ref(false)
 const deferredPrompt = ref()
 
@@ -67,10 +66,8 @@ window.addEventListener('beforeinstallprompt', (e) => {
   isPromptAvailable.value = true
 })
 
-// to be able to inject in install-mobile.vue
 app.provide('isPromptAvailable', isPromptAvailable)
 app.provide('deferredPrompt', deferredPrompt)
-///
 
 // Use plugins
 const pinia = createPinia()
@@ -103,9 +100,6 @@ window.addEventListener('storage', (event) => {
 app.use(vuetify)
 app.use(router)
 app.use(layoutsPlugin)
-// app.use(PerfectScrollbarPlugin, {
-//   componentName: 'Scrollbar'
-// })
 
 // Mount vue app
 app.mount('#app')

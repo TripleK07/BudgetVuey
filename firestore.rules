@@ -17,9 +17,13 @@ service cloud.firestore {
       match /Ledgers/{ledger} {
         allow read, write: if owner(uid);
 
+        match /RecurringSchedules/{id} {
+          allow read, create: if owner(uid);
+          allow update, delete: if owner(uid) && resource.data.get('status', '') != 'Completed';
+        }
         match /{kind}/{id} {
           allow read, write: if owner(uid)
-            && kind in ['Transactions', 'Categories', 'PaymentTypes', 'Budgets'];
+            && kind in ['RecurringOccurrences', 'Transactions', 'Categories', 'PaymentTypes', 'Budgets'];
         }
       }
     }

@@ -1,6 +1,7 @@
 <script setup>
 import NavbarThemeSwitcher from './components/NavbarThemeSwitcher.vue'
 import UserProfile from './components/UserProfile.vue'
+import { useSchedules } from '@/recurring/useSchedules'
 import { useUserDataStore } from '@/stores/userDataStore'
 import { useTransactionDataStore } from '@/stores/transactionDataStore'
 import Ledger from '@/views/setups/ledgers/Ledger.vue'
@@ -11,10 +12,12 @@ const links = [
   ['/dashboard', 'Overview', 'layout-dashboard'],
   ['/transaction', 'Transactions', 'receipt'],
   ['/setups/budget', 'Budgets', 'pig-money'],
+  ['/recurring', 'Recurring', 'calendar'],
   ['/setups/category', 'Categories', 'tags'],
   ['/setups/payment-type', 'Payment Methods', 'credit-card'],
   ['/ledger', 'Ledgers', 'books'],
   ['/setting', 'Settings', 'settings'],
+  ['/faq', 'Help Center', 'help'],
 ]
 const route = useRoute()
 const editor = ref(null)
@@ -24,6 +27,13 @@ function edit(item = {}) {
   editor.value = { date: new Date(), amount: '', description: '', remark: '', ...item }
 }
 provide('editTransaction', edit)
+const recurring = useSchedules()
+provide('recurring', recurring)
+const { error: scheduleError, reminders, busy: scheduleBusy } = recurring
+useEventListener(window, 'budgetvuey:refresh', () => {
+  if (!scheduleBusy.value)
+    recurring.refresh(true)
+})
 function completed(action, date) {
   editor.value = null
   history.triggerRefresh()
@@ -66,6 +76,15 @@ const moreActive = computed(() => moreLinks.some(([path]) => route.path === path
         </div>
       </header>
       <main id="content" tabindex="-1">
+        <p v-if="scheduleError" role="alert" class="mb-4">
+          {{ scheduleError }}
+          <button class="link" :disabled="scheduleBusy" @click="recurring.refresh(true)">
+            Retry
+          </button>
+        </p>
+        <RouterLink v-else-if="reminders.length && route.path !== '/recurring'" class="link d-block mb-4" to="/recurring">
+          {{ reminders.length }} recurring {{ reminders.length === 1 ? 'reminder' : 'reminders' }} · {{ reminders[0].entry.description }} due {{ reminders[0].day }}
+        </RouterLink>
         <RouterView />
       </main>
     </div>

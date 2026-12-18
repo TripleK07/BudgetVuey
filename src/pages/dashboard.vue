@@ -1,4 +1,5 @@
 <script setup>
+import ForecastPanel from '@/recurring/ForecastPanel.vue'
 import { getMonthlyExpenseBreakdowns, getMonthlyExpensesForYear } from '@/services/TransactionService'
 import { getBudgetsForYearService } from '@/services/BudgetService'
 import { useUserDataStore } from '@/stores/userDataStore'
@@ -33,10 +34,13 @@ async function load() {
   chartFailed.value = false
   details.value = null
   failed.value = false
-  const [summary, plan] = await Promise.all([
+  const overview = Promise.all([
     getMonthlyExpenseBreakdowns(date.value),
     getBudgetsForYearService(year.value),
   ])
+  // Register the selected month first so the chart shares its pending read.
+  const annual = getMonthlyExpensesForYear(year.value)
+  const [summary, plan] = await overview
   if (current !== version)
     return
   if (!summary.success || !plan.success) {
@@ -45,7 +49,7 @@ async function load() {
   }
   details.value = { ...summary, expenses: null, budgets: plan.monthlyBudgets }
   performance.measure('overview:month', { start: started })
-  const actual = await getMonthlyExpensesForYear(year.value)
+  const actual = await annual
   if (current !== version)
     return
   chartFailed.value = !actual.success
@@ -115,6 +119,7 @@ function viewMonth() {
         </button>
       </div>
     </section>
+    <ForecastPanel :month="date" :budget="budget" :remaining="remaining" />
     <section class="panel">
       <div class="between">
         <h2>Spending</h2>
