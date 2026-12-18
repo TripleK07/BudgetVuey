@@ -1,107 +1,127 @@
 <script setup>
-const expandedPanels = ref([0])
+import { helpSections } from '@/help'
 
-const faqs = [
-  {
-    icon: 'tabler-devices',
-    question: 'Can I sync between different devices?',
-    answer: 'Yes! Since our platform is web-based, you can easily access and use it across any device or platform. For a more app-like experience, you can export the website to your home screen and use it just like a native application on your phone or tablet.',
-  },
-  {
-    icon: 'tabler-shield-lock',
-    question: 'Is my data secure?',
-    answer: 'Absolutely! We use industry-standard encryption and security protocols to ensure your data is always protected. Your privacy and security are our top priority.',
-  },
-  {
-    icon: 'tabler-wifi-off',
-    question: 'Can I access my data offline?',
-    answer: 'While our application is primarily web-based, if you export it to your home screen, some features may be available offline. However, full functionality requires an internet connection for real-time syncing.',
-  },
-  {
-    icon: 'tabler-device-mobile-plus',
-    question: 'How do I export the website to my home screen?',
-    answer: 'Simply visit our website on your mobile browser, tap the export or share icon, and select “Add to Home Screen.” This will create an icon on your device’s home screen that works like a native app.',
-  },
-  {
-    icon: 'tabler-notebook',
-    question: 'What is a ledger?',
-    answer: 'A ledger is a simple way to organize and track your budget based on real-life events or categories, such as personal expenses, trips, weddings, and more. It helps you manage your finances by separating different aspects of your life, making budgeting easier and more organized.',
-  },
-  {
-    icon: 'tabler-circle-plus',
-    question: 'How do I add a transaction?',
-    answer: 'It\'s simple! First, create a few categories, payment types, and (optionally) a budget within your desired ledger. Once that’s set up, just go to the “Transactions” section in the menu and click the "+" button to start adding your transactions.',
-  },
-]
+const search = ref('')
+const sections = computed(() => {
+  const words = search.value.toLowerCase().match(/[\p{L}\p{N}]+/gu)
+  if (!words)
+    return helpSections
+
+  return helpSections.map(section => ({
+    ...section,
+    topics: section.topics.filter((topic) => {
+      const content = [section.title, topic.title, topic.text, ...(topic.steps || [])]
+        .join(' ').toLowerCase().split(/[^\p{L}\p{N}]+/u)
+
+      return words.every(word => content.some(term => term.startsWith(word)))
+    }),
+  })).filter(section => section.topics.length)
+})
 </script>
 
 <template>
-  <VContainer class="faq-page px-3 px-sm-6 py-4 py-md-8">
-    <VRow justify="center">
-      <VCol cols="12" md="10" lg="8">
-        <h2 class="text-h4 text-sm-h3 font-weight-bold mb-4 mb-sm-6">
-          Frequently asked question
-        </h2>
-
-        <!-- FAQ Accordion -->
-        <VExpansionPanels
-          v-model="expandedPanels"
-          multiple
-          variant="accordion"
-          class="faq-panels"
-        >
-          <VExpansionPanel
-            v-for="(faq, index) in faqs"
-            :key="faq.question"
-            :value="index"
-            class="faq-panel mb-3"
-          >
-            <VExpansionPanelTitle class="py-4 px-4 px-sm-5">
-              <div class="d-flex align-center gap-3">
-                <VAvatar
-                  size="34"
-                  color="primary"
-                  variant="tonal"
-                  rounded
-                  class="flex-shrink-0"
-                >
-                  <VIcon :icon="faq.icon" size="18" />
-                </VAvatar>
-                <span class="text-subtitle-1 text-sm-h6 font-weight-semibold text-wrap">
-                  {{ faq.question }}
-                </span>
-              </div>
-            </VExpansionPanelTitle>
-
-            <VExpansionPanelText class="px-1 px-sm-3 pb-2">
-              <p class="text-body-2 text-sm-body-1 text-medium-emphasis mb-0 faq-answer">
-                {{ faq.answer }}
-              </p>
-            </VExpansionPanelText>
-          </VExpansionPanel>
-        </VExpansionPanels>
-      </VCol>
-    </VRow>
-  </VContainer>
+  <div class="help">
+    <h1>Help Center</h1>
+    <div class="help-search">
+      <VIcon icon="tabler-search" aria-hidden="true" />
+      <input v-model="search" type="search" aria-label="Search help" placeholder="Search guides and FAQs">
+      <button v-if="search" type="button" class="link" @click="search = ''">
+        Clear
+      </button>
+    </div>
+    <div role="status">
+      <p v-if="!sections.length" class="panel">
+        No topics found. Try a shorter search or clear it to see all topics.
+      </p>
+    </div>
+    <section v-for="section in sections" :key="section.title">
+      <h2>{{ section.title }}</h2>
+      <div class="panel">
+        <details v-for="topic in section.topics" :key="topic.title">
+          <summary>
+            {{ topic.title }}
+            <VIcon icon="tabler-chevron-down" size="20" aria-hidden="true" />
+          </summary>
+          <div class="answer">
+            <p>{{ topic.text }}</p>
+            <ol v-if="topic.steps">
+              <li v-for="step in topic.steps" :key="step">
+                {{ step }}
+              </li>
+            </ol>
+          </div>
+        </details>
+      </div>
+    </section>
+  </div>
 </template>
 
 <style scoped>
-.faq-header-card {
-  border-color: rgba(var(--v-theme-primary), 0.25);
-  background: linear-gradient(
-    180deg,
-    rgba(var(--v-theme-primary), 0.06) 0%,
-    rgba(var(--v-theme-surface), 1) 60%
-  );
+.help {
+  max-width: 960px;
 }
-
-.faq-panel {
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  border-radius: 8px !important;
-  overflow: hidden;
+.help-search, summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
 }
-
-.faq-answer {
+.help-search {
+  margin: 20px 0;
+  padding: 0 16px;
+  background: rgb(var(--v-theme-surface));
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--quiet);
+}
+.help-search:focus-within {
+  border-color: var(--green);
+}
+input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  color: rgb(var(--v-theme-on-surface));
+}
+input::-webkit-search-cancel-button, summary::-webkit-details-marker {
+  display: none;
+}
+h2 {
+  margin: 24px 0 10px;
+}
+section .panel {
+  padding-block: 2px;
+}
+details + details {
+  border-top: 1px solid var(--line);
+}
+summary {
+  justify-content: space-between;
+  padding: 13px 0;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+summary:hover, details[open] summary {
+  color: var(--green);
+}
+details[open] .v-icon {
+  transform: rotate(180deg);
+}
+.answer {
+  max-width: 72ch;
   line-height: 1.65;
+  padding-bottom: 18px;
+  color: var(--quiet);
+}
+.answer p {
+  margin: 0;
+}
+ol {
+  padding-inline-start: 22px;
+  margin-top: 8px;
+}
+li + li {
+  margin-top: 6px;
 }
 </style>

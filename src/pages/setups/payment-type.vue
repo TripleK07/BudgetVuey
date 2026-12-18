@@ -57,13 +57,8 @@ async function updatePaymentType(newPaymentType) {
 </script>
 
 <template>
-  <VCard title="Payment Methods" subtitle="Organize your payment types for better insights.">
-    <template #append>
-      <div class="mt-n2">
-        <v-btn icon="tabler-plus" aria-label="Add payment type" size="44" @click="showPaymentTypeDialog()" />
-      </div>
-    </template>
-
+  <AddPageTitle title="Payment Methods" label="Add payment method" @add="showPaymentTypeDialog()" />
+  <VCard>
     <VCardText>
       <VList class="card-list">
         <template v-for="(item, index) in paymentTypes" :key="item.id">

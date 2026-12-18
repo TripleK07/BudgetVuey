@@ -51,13 +51,8 @@ async function loadData() {
 </script>
 
 <template>
-  <VCard title="Budgets" subtitle="Organize your budget for better insights.">
-    <template #append>
-      <div class="mt-n2">
-        <v-btn icon="tabler-plus" aria-label="Add budget" size="44" @click="showBudgetDialog()" />
-      </div>
-    </template>
-
+  <AddPageTitle title="Budgets" label="Add budget" @add="showBudgetDialog()" />
+  <VCard>
     <VCardText>
       <div v-if="failed" role="alert">
         Couldn’t load budgets for {{ userStore.ledger.name }}.

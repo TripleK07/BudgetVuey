@@ -53,13 +53,8 @@ async function updateLedger(newLedger) {
 </script>
 
 <template>
-  <VCard title="Ledgers" subtitle="Utilize the ledger to categorize different expenses.">
-    <template #append>
-      <div class="mt-n2">
-        <v-btn icon="tabler-plus" aria-label="Add ledger" size="44" @click="showDialog()" />
-      </div>
-    </template>
-
+  <AddPageTitle title="Ledgers" label="Add ledger" @add="showDialog()" />
+  <VCard>
     <VCardText>
       <VList class="card-list">
         <template v-for="(item, index) in ledgers" :key="item.id">

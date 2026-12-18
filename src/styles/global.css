@@ -157,6 +157,22 @@ body :focus-visible {
   gap: 16px;
   padding-right: 4px;
 }
+.toolbar-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: rgb(var(--v-theme-surface));
+  color: var(--quiet);
+}
+
+.toolbar-button:is(:hover, [aria-expanded="true"]) {
+  border-color: var(--green);
+  color: var(--green);
+}
+
 .action {
   justify-content: center;
   min-height: 46px;
@@ -203,8 +219,7 @@ button:disabled {
   width: 170px;
 }
 .month-field input,
-.filters input,
-.panel select,
+.filters > input,
 .editor label > :is(input, select, .date-trigger),
 .editor details > textarea {
   background: rgb(var(--v-theme-surface));
@@ -217,7 +232,6 @@ button:disabled {
   border-radius: 9px;
   font-size: 15px;
 }
-.panel select,
 .editor select {
   appearance: auto;
   cursor: pointer;
@@ -437,7 +451,19 @@ button:disabled {
   grid-column: 1/-1;
 }
 .filters {
-  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+}
+.filters .app-select {
+  min-width: 0;
+}
+.filters .v-field {
+  min-height: 44px;
+  border-radius: 9px;
+}
+.filters .v-select__selection-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .history summary,
 .editor summary {
@@ -487,10 +513,36 @@ button:disabled {
   padding: 0;
   border: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   min-width: 0;
-  gap: 15px;
-  margin-top: 18px;
+  gap: 10px 14px;
+  margin-top: 10px;
+  align-items: end;
+}
+.editor fieldset > :not(label, .app-select),
+.editor fieldset > .editor-wide {
+  grid-column: 1 / -1;
+}
+.editor .app-select {
+  min-width: 0;
+}
+.editor .app-select .v-field {
+  min-height: 44px;
+  border-radius: 9px;
+}
+.editor .app-select .v-select__selection-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.editor label > button.date-trigger {
+  flex-wrap: nowrap;
+  padding-inline: 8px;
+  font-size: 14px;
+}
+.editor summary {
+  padding: 10px 0;
+  min-height: 44px;
 }
 .editor fieldset > label {
   display: grid;
@@ -506,9 +558,10 @@ button:disabled {
   font-size: 16px;
   font-weight: 400;
 }
-.editor input[type='number'] {
-  font-size: 28px;
-  font-weight: 600;
+@media (max-width: 359px) {
+  .editor fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .editor button {
   min-height: 44px;
@@ -617,13 +670,10 @@ button:disabled {
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
-  .filters input {
+  .filters > input {
     grid-column: 1/-1;
   }
-  .filters select {
-    font-size: 14px;
-    padding-inline: 6px;
-  }
+
   .history .entry {
     display: flex;
   }
@@ -732,11 +782,16 @@ button:disabled {
 }
 @media (pointer: coarse) {
   html {
+    scrollbar-width: none;
     touch-action: pan-x pan-y;
     overflow-x: clip;
     overscroll-behavior-x: none;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+  }
+
+  html::-webkit-scrollbar {
+    display: none;
   }
 
   /* Keep focused controls at Safari’s normal scale, including teleported dialogs. */
@@ -787,10 +842,9 @@ button:disabled {
     padding: 5px;
     gap: 10px;
   }
-  .editor fieldset > label {
-    grid-template-columns: 30% minmax(0, 1fr);
-    align-items: center;
-    gap: 8px;
+  .editor .app-select .v-field {
+    --v-field-padding-start: 9px;
+    --v-field-padding-end: 8px;
   }
   /* Let the grid set the width instead of Safari's intrinsic date control. */
   .editor label > input[type='date'] {
@@ -799,22 +853,31 @@ button:disabled {
     width: 0;
     min-width: 100%;
     margin: 0;
+    height: 44px;
   }
   .editor input[type='date']::-webkit-date-and-time-value {
     min-width: 0;
     text-align: left;
   }
-  .editor input[type='number'] {
-    font-size: 22px;
-  }
-  .editor summary {
-    padding: 10px 0;
-    min-height: 44px;
-  }
   .editor footer {
     position: static;
     flex: none;
     padding: 8px 0 max(10px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 730px) {
+  .editor fieldset {
+    row-gap: 4px;
+    margin-top: 2px;
+  }
+  .editor fieldset > label {
+    gap: 2px;
+  }
+  .editor .app-select > .v-label.mb-1 {
+    margin-bottom: 2px !important;
+  }
+  .editor details {
+    padding-bottom: 0;
   }
 }
 .access a {
@@ -852,4 +915,10 @@ button:disabled {
 .more-menu .v-list-item--active .v-icon {
   color: var(--green) !important;
   font-weight: 600;
+}
+
+@media (max-width: 480px) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

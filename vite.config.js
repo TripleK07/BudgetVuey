@@ -28,34 +28,13 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate', // Automatically updates the service worker
       workbox: {
-        // Keep PWA installable without storing offline caches; require server connection
-        globPatterns: [],
+        // Keep PWA installable without caching app pages or data; require server connection
+        globPatterns: ['manifest.webmanifest'],
         cleanupOutdatedCaches: true,
         navigateFallback: null,
       },
-      manifest: {
-        name: 'Budget Vuey',
-        short_name: 'Budget Vuey',
-        description: 'Smart managing your expenses',
-        theme_color: '#25293c',
-        start_url: '/',
-        display: 'standalone',
-        background_color: '#ffffff',
-        icons: [
-          {
-            src: '/icon_192x192.png',
-            sizes: '192x192',
-            type: 'image/png',
-            purpose: 'any',
-          },
-          {
-            src: '/icon.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'any',
-          },
-        ],
-      },
+      // index.html links the same public manifest in development and production.
+      manifest: false,
     }),
     // https://github.com/vuetifyjs/vuetify-loader/tree/next/packages/vite-plugin
     vuetify({

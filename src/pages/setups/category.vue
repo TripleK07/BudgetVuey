@@ -52,13 +52,8 @@ async function updatecategory(newCategory) {
 </script>
 
 <template>
-  <VCard title="Categories" subtitle="Organize your categories for better insights.">
-    <template #append>
-      <div class="mt-n2">
-        <v-btn icon="tabler-plus" aria-label="Add category" size="44" @click="showCategoryDialog()" />
-      </div>
-    </template>
-
+  <AddPageTitle title="Categories" label="Add category" @add="showCategoryDialog()" />
+  <VCard>
     <VCardText>
       <VList class="card-list">
         <template v-for="(item, index) in categories" :key="item.id">

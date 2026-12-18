@@ -18,22 +18,3 @@ export function genId(array) {
 
   return lastIndex || (length + 1)
 }
-
-// get StartDateOfTheMonth and EndDateOfTheMonth of that provided date
-export function getStartAndEndOfMonth(filteredDate) {
-  const startOfTheMonth = new Date(
-    filteredDate.getFullYear(),
-    filteredDate.getMonth(),
-    1,
-  )
-  const endOfTheMonth = new Date(
-    filteredDate.getFullYear(),
-    filteredDate.getMonth() + 1,
-    0,
-    23,
-    59,
-    59,
-  )
-
-  return { from: startOfTheMonth, to: endOfTheMonth }
-}

@@ -14,6 +14,8 @@ declare module 'vue' {
     AddEditLedgerDialog: typeof import('./src/components/dialogs/AddEditLedgerDialog.vue')['default']
     AddEditPaymentTypeDialog: typeof import('./src/components/dialogs/AddEditPaymentTypeDialog.vue')['default']
     AddEditTransactionDialog: typeof import('./src/components/dialogs/AddEditTransactionDialog.vue')['default']
+    AddPageTitle: typeof import('./src/components/AddPageTitle.vue')['default']
+    AppDateField: typeof import('./src/components/AppDateField.vue')['default']
     AppNotice: typeof import('./src/components/AppNotice.vue')['default']
     AppSelect: typeof import('./src/@core/components/app-form-elements/AppSelect.vue')['default']
     AppTextarea: typeof import('./src/@core/components/app-form-elements/AppTextarea.vue')['default']

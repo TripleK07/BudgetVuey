@@ -124,34 +124,9 @@ export async function getTransactionsByDateRange(from, to, options = {}) {
   }
 }
 
-export async function getTotalAmtByCategory(from, to) {
-  try {
-    const transactionsRef = getTransactionsCollectionRef()
-    if (transactionsRef) {
-      const transactionSnapshot = await getCachedDocs(getDateRangeQuery(transactionsRef, from, to))
-      const sumByTypeArray = {}
-
-      transactionSnapshot.forEach((snapshotDoc) => {
-        const transaction = snapshotDoc.data()
-        const { category_description, amount, date } = transaction
-
-        if (date.toDate() >= from && date.toDate() <= to) {
-          if (!sumByTypeArray[category_description])
-            sumByTypeArray[category_description] = 0
-
-          sumByTypeArray[category_description] += amount
-        }
-      })
-
-      return { success: true, transactionByCategory: sumByTypeArray }
-    }
-    return { success: false, transactionByCategory: null }
-  }
-  catch (error) {
-    console.error('Error deleting transaction: ', error)
-    return { success: false, transactionByCategory: null }
-  }
-}
+// Reuse the calculation only for the same server snapshot. A fresh read
+// after expiry or invalidation always produces a new snapshot.
+const monthlySummaries = new WeakMap()
 
 export async function getMonthlyExpenseBreakdowns(filteredDate) {
   try {
@@ -163,6 +138,10 @@ export async function getMonthlyExpenseBreakdowns(filteredDate) {
     const endDate = new Date(filteredDate.getFullYear(), filteredDate.getMonth() + 1, 0, 23, 59, 59, 999)
     const expensesQuery = getDateRangeQuery(transactionsRef, startDate, endDate)
     const transactionSnapshot = await getCachedDocs(expensesQuery)
+    const existing = monthlySummaries.get(transactionSnapshot)
+    if (existing)
+      return existing
+
     const activity = []
     let spent = 0
     let income = 0
@@ -190,7 +169,9 @@ export async function getMonthlyExpenseBreakdowns(filteredDate) {
     })
 
     activity.sort((a, b) => b.date - a.date)
-    return { success: true, byCategory, byPaymentType, income, spent, recent: activity.slice(0, 5) }
+    const summary = { success: true, byCategory, byPaymentType, income, spent, recent: activity.slice(0, 5) }
+    monthlySummaries.set(transactionSnapshot, summary)
+    return summary
   }
   catch (error) {
     console.error('Error fetching monthly expense breakdowns: ', error)

@@ -1,9 +1,7 @@
 <script setup>
-import { useThemeConfig } from '@core/composable/useThemeConfig'
 import { useUserDataStore } from '@/stores/userDataStore'
 import { getPreferenceByUserIdService, updatePreferenceService } from '@/services/Preference'
 
-const { theme } = useThemeConfig()
 const store = useUserDataStore()
 const prefs = computed(() => store.preferences)
 const saving = ref(false)
@@ -46,13 +44,10 @@ async function change(key, value) {
     </p>
     <h2>Appearance</h2>
     <section class="panel">
-      <label>Theme
-        <select v-model="theme">
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-      </label>
+      <div class="theme-row">
+        Theme
+        <ThemeSwitcher />
+      </div>
     </section>
     <h2>Number format</h2>
     <section class="panel" :aria-busy="saving">
@@ -92,4 +87,18 @@ async function change(key, value) {
 .panel > * + * {border-top:1px solid var(--line)}
 .panel > div {color:var(--quiet);min-height:48px}
 input,select {font-size:16px;color:inherit;min-height:44px}
+.panel .theme-row {
+  color: inherit;
+  padding-block: 12px;
+}
+@media (max-width: 480px) {
+  .panel .theme-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .theme-row > * {
+    width: 100%;
+  }
+}
 </style>

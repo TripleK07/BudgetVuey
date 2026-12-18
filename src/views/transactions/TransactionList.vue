@@ -18,7 +18,14 @@ const search = ref('')
 const category = ref('')
 const method = ref('')
 const allTransactions = ref([])
-const options = key => [...new Set(allTransactions.value.map(item => item[key]).filter(Boolean))].sort()
+function filterOptions(key, label) {
+  const values = allTransactions.value.map(item => item[key]).filter(Boolean)
+
+  return [{ title: label, value: '' }, ...[...new Set(values)].sort()]
+}
+
+const categoryOptions = computed(() => filterOptions('category_description', 'All categories'))
+const methodOptions = computed(() => filterOptions('payment_type_name', 'All payment methods'))
 
 const lastVisible = shallowRef(null)
 const hasMore = ref(false)
@@ -36,6 +43,7 @@ function mapTransaction(t) {
 
   return {
     id: t.id,
+    occurrenceKey: t.occurrenceKey,
     description: t.description,
     date: t.date.toDate(),
     amount: Number(t.amount),
@@ -168,20 +176,18 @@ watch([
   <section class="panel history">
     <div class="filters">
       <input v-model="search" type="search" aria-label="Search loaded transactions" placeholder="Search transactions">
-      <select v-model="category" aria-label="Category">
-        <option value="">
-          All categories
-        </option><option v-for="c in options('category_description')" :key="c">
-          {{ c }}
-        </option>
-      </select>
-      <select v-model="method" aria-label="Payment method">
-        <option value="">
-          All payment methods
-        </option><option v-for="m in options('payment_type_name')" :key="m">
-          {{ m }}
-        </option>
-      </select>
+      <AppSelect
+        v-model="category"
+        aria-label="Category"
+        :items="categoryOptions"
+        hide-details
+      />
+      <AppSelect
+        v-model="method"
+        aria-label="Payment method"
+        :items="methodOptions"
+        hide-details
+      />
     </div>
     <small v-if="!hasMore && (category || method || search)">Totals cover the full period.</small>
     <small v-if="hasMore">Filters apply to the {{ allTransactions.length }} loaded entries. Totals cover the full period.</small>
